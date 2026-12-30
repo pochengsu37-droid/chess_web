@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Training Studio — iPhone UI Preview</title>
+  <style>
+    :root {
+      --bg-studio: #080c12;
+      --bg-toolbar: rgba(15, 22, 33, 0.88);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --screen-bg: #0d1219;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 0%, #152236 0%, var(--bg-studio) 52%),
+        radial-gradient(circle at 85% 95%, #111c2d 0%, transparent 45%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .studio-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Toolbar */
+    .studio-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--bg-toolbar);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .studio-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      margin-right: 6px;
+    }
+
+    .studio-title span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .ctrl-label {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-right: 2px;
+    }
+
+    .ctrl-select,
+    .ctrl-btn,
+    .ctrl-link {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .ctrl-select {
+      padding-right: 24px;
+      background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%),
+        linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .ctrl-select option {
+      background: #0f172a;
+      color: var(--text-primary);
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-link:hover,
+    .ctrl-select:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .ctrl-link {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-subtle);
+      margin: 0 2px;
+    }
+
+    .dims-badge {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* Stage */
+    .preview-stage {
+      flex: 1 1 auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 18px;
+    }
+
+    .scale-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.18s ease;
+    }
+
+    /* iPhone Hardware Frame */
+    .iphone-device {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      border-radius: 60px;
+      background: linear-gradient(145deg, #4b5563 0%, #1f242d 18%, #11151b 55%, #374151 100%);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+        0 0 0 3px #090b0f inset,
+        0 32px 80px rgba(0, 0, 0, 0.68),
+        0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: border-radius 0.2s ease, padding 0.2s ease;
+    }
+
+    /* Subtle hardware side buttons (portrait) */
+    .iphone-device::before,
+    .iphone-device::after {
+      content: "";
+      position: absolute;
+      background: linear-gradient(180deg, #525b68, #272d36, #4b5563);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .iphone-device.portrait::before {
+      left: -3px;
+      top: 158px;
+      width: 3px;
+      height: 54px;
+      box-shadow: 0 70px 0 #374151, 0 -46px 0 #374151;
+    }
+
+    .iphone-device.portrait::after {
+      right: -3px;
+      top: 196px;
+      width: 3px;
+      height: 82px;
+    }
+
+    .iphone-device.landscape::before {
+      top: -3px;
+      left: 196px;
+      height: 3px;
+      width: 82px;
+    }
+
+    .iphone-device.landscape::after {
+      bottom: -3px;
+      left: 158px;
+      height: 3px;
+      width: 54px;
+      box-shadow: 70px 0 0 #374151, -46px 0 0 #374151;
+    }
+
+    /* Classic SE styling */
+    .iphone-device.classic {
+      border-radius: 42px;
+      background: linear-gradient(145deg, #3c424d 0%, #191d24 30%, #0f1217 70%, #2f3540 100%);
+    }
+
+    .iphone-device.classic.portrait {
+      padding: 64px 16px 68px 16px;
+    }
+
+    .iphone-device.classic.landscape {
+      padding: 16px 68px 16px 64px;
+    }
+
+    .se-speaker {
+      display: none;
+      position: absolute;
+      background: #272c35;
+      border-radius: 999px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .se-home-btn {
+      display: none;
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: radial-gradient(circle at 30% 30%, #1f242d, #090b0f);
+    }
+
+    .iphone-device.classic .se-speaker,
+    .iphone-device.classic .se-home-btn {
+      display: block;
+    }
+
+    .iphone-device.classic.portrait .se-speaker {
+      top: 30px;
+      left: 50%;
+      width: 58px;
+      height: 6px;
+      transform: translateX(-50%);
+    }
+
+    .iphone-device.classic.portrait .se-home-btn {
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .iphone-device.classic.landscape .se-speaker {
+      left: 30px;
+      top: 50%;
+      width: 6px;
+      height: 58px;
+      transform: translateY(-50%);
+    }
+
+    .iphone-device.classic.landscape .se-home-btn {
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    /* Inner Screen (flex column so chrome NEVER overlaps iframe content) */
+    .iphone-screen {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--screen-bg);
+      border-radius: 46px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transition: width 0.18s ease, height 0.18s ease, border-radius 0.18s ease;
+    }
+
+    .iphone-device.classic .iphone-screen {
+      border-radius: 4px;
+    }
+
+    /* Top Status Bar Strip (modern portrait / SE portrait) */
+    .status-bar {
+      flex: 0 0 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: var(--screen-bg);
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      user-select: none;
+      position: relative;
+    }
+
+    .iphone-device.classic .status-bar {
+      flex: 0 0 24px;
+      height: 24px;
+      padding: 0 10px;
+      font-size: 0.7rem;
+    }
+
+    .iphone-device.landscape .status-bar {
+      display: none;
+    }
+
+    .status-time {
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 9px;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 28px;
+      border-radius: 999px;
+      background: #000;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+    }
+
+    .dynamic-island::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2a3b61 0%, #090d16 65%, #000 100%);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .iphone-device.classic .dynamic-island {
+      display: none;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-icons svg {
+      display: block;
+      fill: currentColor;
+    }
+
+    /* Live App Iframe */
+    #iphone-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      display: block;
+      background: var(--screen-bg);
+    }
+
+    /* Bottom Home Indicator Strip (modern portrait only) */
+    .home-indicator-bar {
+      flex: 0 0 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--screen-bg);
+    }
+
+    .home-indicator-pill {
+      width: 132px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .iphone-device.classic .home-indicator-bar,
+    .iphone-device.landscape .home-indicator-bar {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .studio-toolbar {
+        padding: 8px 12px;
+      }
+      .studio-title {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-toolbar">
+      <div class="toolbar-group">
+        <div class="studio-title">Chess Training Studio <span>— iPhone UI Preview</span></div>
+        <label class="ctrl-label" for="preset-select">Device</label>
+        <select id="preset-select" class="ctrl-select" aria-label="iPhone device preset">
+          <option value="16pro" selected>iPhone 16 Pro (393 × 852)</option>
+          <option value="16promax">iPhone 16 Pro Max (430 × 932)</option>
+          <option value="13mini">iPhone 13 mini (375 × 812)</option>
+          <option value="se">iPhone SE (375 × 667)</option>
+        </select>
+
+        <button type="button" id="btn-orientation" class="ctrl-btn" title="Toggle Portrait / Landscape">
+          Portrait
+        </button>
+
+        <label class="ctrl-label" for="scale-select">Scale</label>
+        <select id="scale-select" class="ctrl-select" aria-label="Preview scale">
+          <option value="auto" selected>Auto-Fit</option>
+          <option value="1">100%</option>
+          <option value="0.85">85%</option>
+          <option value="0.75">75%</option>
+        </select>
+
+        <span id="dims-badge" class="dims-badge">393 × 852</span>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" class="ctrl-btn active" data-jump="mode-analyze">Analyze</button>
+        <button type="button" class="ctrl-btn" data-jump="mode-play">Play</button>
+        <button type="button" class="ctrl-btn" data-jump="mode-puzzle">Puzzles</button>
+        <button type="button" class="ctrl-btn" data-jump="mode-review">Review</button>
+        <button type="button" class="ctrl-btn" data-jump="more">More</button>
+        <button type="button" class="ctrl-btn" data-jump="open-settings">Settings</button>
+        <div class="toolbar-divider" aria-hidden="true"></div>
+        <a class="ctrl-link" href="index.html?ui=iphone" target="_blank" rel="noopener">Open Raw ?ui=iphone</a>
+      </div>
+    </header>
+
+    <main id="preview-stage" class="preview-stage">
+      <div id="scale-wrapper" class="scale-wrapper">
+        <div id="iphone-device" class="iphone-device portrait" role="region" aria-label="iPhone frame preview">
+          <div class="se-speaker" aria-hidden="true"></div>
+          <div class="iphone-screen" id="iphone-screen">
+            <div class="status-bar" aria-hidden="true">
+              <span id="status-time" class="status-time">9:41</span>
+              <div class="dynamic-island"></div>
+              <div class="status-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11">
+                  <rect x="0" y="7" width="3" height="4" rx="1"></rect>
+                  <rect x="4.5" y="5" width="3" height="6" rx="1"></rect>
+                  <rect x="9" y="2.5" width="3" height="8.5" rx="1"></rect>
+                  <rect x="13.5" y="0" width="3" height="11" rx="1"></rect>
+                </svg>
+                <svg width="15" height="11" viewBox="0 0 16 12">
+                  <path d="M8 9.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm-3.2-2.1a4.8 4.8 0 0 1 6.4 0l-1.2 1.3a3 3 0 0 0-4 0L4.8 7.1zm-2.9-2.9a8.9 8.9 0 0 1 12.2 0l-1.2 1.3a7.1 7.1 0 0 0-9.8 0L1.9 4.2z"></path>
+                </svg>
+                <svg width="24" height="11" viewBox="0 0 25 12">
+                  <rect x="0.5" y="1" width="21" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.5"></rect>
+                  <rect x="2.5" y="3" width="16.5" height="6" rx="1.2"></rect>
+                  <path d="M23 4.2v3.6a1.4 1.4 0 0 0 0-3.6z" opacity="0.5"></path>
+                </svg>
+              </div>
+            </div>
+
+            <iframe
+              id="iphone-frame"
+              src="index.html?ui=iphone"
+              title="iPhone UI Preview"
+              allow="clipboard-read; clipboard-write"
+            ></iframe>
+
+            <div class="home-indicator-bar" aria-hidden="true">
+              <div class="home-indicator-pill"></div>
+            </div>
+          </div>
+          <div class="se-home-btn" aria-hidden="true"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PRESETS = {
+        '16pro': { label: 'iPhone 16 Pro', w: 393, h: 852, classic: false },
+        '16promax': { label: 'iPhone 16 Pro Max', w: 430, h: 932, classic: false },
+        '13mini': { label: 'iPhone 13 mini', w: 375, h: 812, classic: false },
+        'se': { label: 'iPhone SE', w: 375, h: 667, classic: true }
+      };
+
+      const stage = document.getElementById('preview-stage');
+      const scaleWrapper = document.getElementById('scale-wrapper');
+      const deviceEl = document.getElementById('iphone-device');
+      const screenEl = document.getElementById('iphone-screen');
+      const frame = document.getElementById('iphone-frame');
+      const presetSelect = document.getElementById('preset-select');
+      const orientationBtn = document.getElementById('btn-orientation');
+      const scaleSelect = document.getElementById('scale-select');
+      const dimsBadge = document.getElementById('dims-badge');
+      const statusTimeEl = document.getElementById('status-time');
+      const jumpButtons = Array.from(document.querySelectorAll('[data-jump]'));
+
+      let currentPreset = '16pro';
+      let orientation = 'portrait';
+
+      function updateClock() {
+        const now = new Date();
+        let h = now.getHours() % 12;
+        if (h === 0) h = 12;
+        const m = String(now.getMinutes()).padStart(2, '0');
+        statusTimeEl.textContent = h + ':' + m;
+      }
+
+      function applyScale() {
+        const mode = scaleSelect.value;
+        if (mode !== 'auto') {
+          scaleWrapper.style.transform = 'scale(' + mode + ')';
+          return;
+        }
+        // Reset briefly to measure natural outer bezel size accurately
+        const prev = scaleWrapper.style.transform;
+        scaleWrapper.style.transform = 'none';
+        const availW = Math.max(200, stage.clientWidth - 28);
+        const availH = Math.max(200, stage.clientHeight - 28);
+        const devW = deviceEl.offsetWidth || 421;
+        const devH = deviceEl.offsetHeight || 880;
+        const fit = Math.min(1, availW / devW, availH / devH);
+        const rounded = Math.max(0.35, Math.floor(fit * 100) / 100);
+        if (prev !== 'scale(' + rounded + ')') {
+          scaleWrapper.style.transform = 'scale(' + rounded + ')';
+        } else {
+          scaleWrapper.style.transform = prev;
+        }
+      }
+
+      function applyDevice() {
+        const preset = PRESETS[currentPreset] || PRESETS['16pro'];
+        const isLandscape = orientation === 'landscape';
+        const width = isLandscape ? preset.h : preset.w;
+        const height = isLandscape ? preset.w : preset.h;
+
+        deviceEl.classList.toggle('portrait', !isLandscape);
+        deviceEl.classList.toggle('landscape', isLandscape);
+        deviceEl.classList.toggle('classic', preset.classic);
+
+        screenEl.style.width = width + 'px';
+        screenEl.style.height = height + 'px';
+        orientationBtn.textContent = isLandscape ? 'Landscape' : 'Portrait';
+        orientationBtn.classList.toggle('active', isLandscape);
+        dimsBadge.textContent = width + ' × ' + height;
+
+        // Notify inner app of updated orientation/dimensions
+        try {
+          if (frame.contentWindow) {
+            frame.contentWindow.dispatchEvent(new Event('resize'));
+          }
+        } catch (_) {}
+
+        requestAnimationFrame(applyScale);
+      }
+
+      function triggerJump(target) {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc) return;
+          if (target === 'more') {
+            const moreBtn = doc.getElementById('btn-ios-more');
+            if (moreBtn) moreBtn.click();
+          } else {
+            const btn = doc.querySelector('[data-menu-action="' + target + '"]');
+            if (btn) btn.click();
+          }
+          if (target.startsWith('mode-')) {
+            jumpButtons.forEach(function (b) {
+              b.classList.toggle('active', b.dataset.jump === target);
+            });
+          }
+        } catch (_) {}
+      }
+
+      presetSelect.addEventListener('change', function () {
+        currentPreset = presetSelect.value;
+        applyDevice();
+      });
+
+      orientationBtn.addEventListener('click', function () {
+        orientation = orientation === 'portrait' ? 'landscape' : 'portrait';
+        applyDevice();
+      });
+
+      scaleSelect.addEventListener('change', applyScale);
+
+      jumpButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          triggerJump(btn.dataset.jump);
+        });
+      });
+
+      window.addEventListener('resize', applyScale, { passive: true });
+      frame.addEventListener('load', function () {
+        applyDevice();
+      });
+
+      updateClock();
+      setInterval(updateClock, 30000);
+      applyDevice();
+    })();
+  </script>
+</body>
+</html>

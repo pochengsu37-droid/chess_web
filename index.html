@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="en" data-board-theme="wood">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chess Studio" />
+  <meta name="theme-color" content="#0d1219" />
+  <title>Chess Training Studio</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var uiParam = '';
+        try {
+          uiParam = (new URLSearchParams(window.location.search || '').get('ui') || '').toLowerCase();
+        } catch (_) {}
+        var pref = (uiParam === 'iphone' || uiParam === 'ipad' || uiParam === 'desktop' || uiParam === 'auto')
+          ? uiParam
+          : (localStorage.getItem('chess_studio_ui_layout') || 'auto');
+        var w = window.innerWidth || root.clientWidth || 1280;
+        var h = window.innerHeight || root.clientHeight || 800;
+        var ua = navigator.userAgent || '';
+        var isIPhone = /iPhone|iPod/i.test(ua);
+        var isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var mode = pref;
+        if (mode !== 'iphone' && mode !== 'ipad' && mode !== 'desktop') {
+          if (isIPhone) mode = 'iphone';
+          else if (isIPad) mode = 'ipad';
+          else if (coarse && Math.min(w, h) < 680) mode = 'iphone';
+          else if (coarse && Math.min(w, h) >= 680 && Math.max(w, h) <= 1366) mode = 'ipad';
+          else mode = 'desktop';
+        }
+        root.dataset.deviceUi = mode;
+        root.dataset.orientation = w >= h ? 'landscape' : 'portrait';
+        root.dataset.appMode = 'analyze';
+        root.dataset.boardHidden = '0';
+        root.dataset.iosPanel = 'normal';
+        var langPref = localStorage.getItem('chess_studio_lang') === 'zh' ? 'zh' : 'en';
+        root.lang = langPref === 'zh' ? 'zh-TW' : 'en';
+        root.dataset.lang = langPref;
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css?v=35" />
+  <link rel="stylesheet" href="css/ios-ui.css?v=12" />
+</head>
+<body>
+  <a href="#main-workspace" class="skip-link">Skip to chessboard</a>
+  <!-- Original Left Slide-Out Pop-Up Menu Drawer -->
+  <div id="left-drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <nav id="left-drawer" class="left-drawer" aria-label="Main navigation menu" aria-hidden="true" inert>
+    <div class="drawer-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">♞</div>
+        <span class="brand-title">Training Menu</span>
+      </div>
+      <button type="button" id="btn-close-menu" class="drawer-close-btn" aria-label="Close menu" title="Close menu (Esc)">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Section 1: Modes -->
+      <div class="drawer-section">
+        <div class="drawer-section-label">Modes</div>
+        <button type="button" class="drawer-item active" data-menu-action="mode-analyze">
+          <span class="drawer-item-icon">📊</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Analysis Board</span>
+            <span class="drawer-item-sub">Eval bar, engine line &amp; FEN/PGN</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-play">
+          <span class="drawer-item-icon">🤖</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Play vs Bot</span>
+            <span class="drawer-item-sub">Stockfish, Maia &amp; Custom Friend Bots</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-puzzle">
+          <span class="drawer-item-icon">🧩</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Puzzle Mode</span>
+            <span class="drawer-item-sub">Endless tactics by difficulty</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-course">
+          <span class="drawer-item-icon">📚</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Course Mode</span>
+            <span class="drawer-item-sub">Interactive books, PGN &amp; Lichess studies</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-study">
+          <span class="drawer-item-icon">📝</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Study Mode</span>
+            <span class="drawer-item-sub">Lichess-style chapters, lines, comments &amp; arrows</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-insights">
+          <span class="drawer-item-icon">🔎</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Player Insights</span>
+            <span class="drawer-item-sub">Mistakes, strengths &amp; time-range scan</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-review">
+          <span class="drawer-item-icon">🔍</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Game Review</span>
+            <span class="drawer-item-sub">Accuracy, move grades, eval graph &amp; coach</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-guess-elo">
+          <span class="drawer-item-icon">🎯</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Guess the Elo</span>
+            <span class="drawer-item-sub">Guess both players' ratings from a random game</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="mode-blindfold">
+          <span class="drawer-item-icon">👁️</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Blindfold Practice</span>
+            <span class="drawer-item-sub">Games, tactics, vision, recall &amp; endgames</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Section 2: Preferences -->
+      <div class="drawer-section">
+        <div class="drawer-section-label">Preferences</div>
+        <button type="button" class="drawer-item" data-menu-action="open-settings">
+          <span class="drawer-item-icon">⚙️</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">Settings</span>
+            <span class="drawer-item-sub">Theme, sound, board, engine &amp; shortcuts</span>
+          </span>
+        </button>
+        <button type="button" class="drawer-item" data-menu-action="open-manual">
+          <span class="drawer-item-icon">📘</span>
+          <span class="drawer-item-text">
+            <span class="drawer-item-title">How It Works (Manual)</span>
+            <span class="drawer-item-sub">All 10 modes, NNUE engine &amp; 14 traits</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <span id="engine-ready-pill">Stockfish Loading…</span>
+    </div>
+  </nav>
+
+  <!-- iPad Landscape Collapsible Left Navigation Rail -->
+  <div id="ipad-rail-backdrop" class="ipad-rail-backdrop" aria-hidden="true"></div>
+  <nav id="ipad-sidebar-rail" class="ipad-sidebar-rail" aria-label="iPad navigation rail">
+    <div class="ipad-rail-top">
+      <button type="button" id="btn-ipad-rail-toggle" class="ipad-rail-toggle" aria-label="Toggle navigation labels" aria-expanded="false" title="Expand or collapse sidebar">
+        <span class="ipad-rail-brand-icon" aria-hidden="true">♞</span>
+        <span class="ipad-rail-label ipad-rail-brand-text">Chess Studio</span>
+        <span class="ipad-rail-chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
+
+    <div class="ipad-rail-items">
+      <button type="button" class="ipad-rail-btn active" data-menu-action="mode-analyze" title="Analysis Board">
+        <span class="ipad-rail-icon" aria-hidden="true">📊</span>
+        <span class="ipad-rail-label">Analyze</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-play" title="Play vs Bot">
+        <span class="ipad-rail-icon" aria-hidden="true">🤖</span>
+        <span class="ipad-rail-label">Play Bot</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-puzzle" title="Puzzle Mode">
+        <span class="ipad-rail-icon" aria-hidden="true">🧩</span>
+        <span class="ipad-rail-label">Puzzles</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-review" title="Game Review">
+        <span class="ipad-rail-icon" aria-hidden="true">🔍</span>
+        <span class="ipad-rail-label">Review</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-course" title="Course Mode">
+        <span class="ipad-rail-icon" aria-hidden="true">📚</span>
+        <span class="ipad-rail-label">Courses</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-study" title="Study Mode">
+        <span class="ipad-rail-icon" aria-hidden="true">📝</span>
+        <span class="ipad-rail-label">Studies</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-insights" title="Player Insights">
+        <span class="ipad-rail-icon" aria-hidden="true">🔎</span>
+        <span class="ipad-rail-label">Insights</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-guess-elo" title="Guess the Elo">
+        <span class="ipad-rail-icon" aria-hidden="true">🎯</span>
+        <span class="ipad-rail-label">Guess Elo</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="mode-blindfold" title="Blindfold Practice">
+        <span class="ipad-rail-icon" aria-hidden="true">👁️</span>
+        <span class="ipad-rail-label">Blindfold</span>
+      </button>
+    </div>
+
+    <div class="ipad-rail-bottom">
+      <button type="button" class="ipad-rail-btn" data-menu-action="open-manual" title="How It Works (Manual)">
+        <span class="ipad-rail-icon" aria-hidden="true">📘</span>
+        <span class="ipad-rail-label">Manual</span>
+      </button>
+      <button type="button" class="ipad-rail-btn" data-menu-action="open-settings" title="Settings">
+        <span class="ipad-rail-icon" aria-hidden="true">⚙️</span>
+        <span class="ipad-rail-label">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Clean Top Header -->
+  <header class="app-header">
+    <div class="brand">
+      <button type="button" id="btn-open-menu" class="menu-trigger-btn" aria-label="Open menu" aria-expanded="false" aria-controls="left-drawer" title="Open menu (M)">
+        <span class="hamburger-bars"><span></span><span></span><span></span></span>
+      </button>
+      <div class="brand-icon" aria-hidden="true">♞</div>
+      <h1 class="brand-title">Chess Training Studio</h1>
+      <span id="header-mode-label" class="brand-tag">Analysis Board</span>
+    </div>
+    <div class="header-controls">
+      <div class="lang-switch" role="group" aria-label="Language" data-no-i18n>
+        <button type="button" class="lang-switch-btn active" data-lang-choice="en" aria-pressed="true" title="English">EN</button>
+        <button type="button" class="lang-switch-btn" data-lang-choice="zh" aria-pressed="false" title="繁體中文">中文</button>
+      </div>
+      <button type="button" id="btn-header-settings" class="manual-pill-btn header-icon-btn" title="Settings (,)" aria-label="Settings">
+        ⚙️
+      </button>
+    </div>
+  </header>
+
+  <main id="main-workspace" class="workspace">
+    <!-- Left/Center Column: Player Bars + Eval Bar (Analyze Mode Only) + Chessboard (or Insights Dashboard) -->
+    <section class="board-stage" aria-label="Chessboard area">
+      <div id="board-view-wrap" class="board-view-wrap">
+        <div id="top-player-bar" class="player-bar">
+          <div class="player-info">
+            <span id="top-color-swatch" class="color-swatch swatch-b"></span>
+            <span id="top-player-name" class="player-name">Black</span>
+            <span id="top-turn-pill" class="turn-pill hidden">To move</span>
+          </div>
+          <div class="material-strip">
+            <div id="top-captured" class="captured-icons"></div>
+            <span id="top-material-badge" class="material-badge" style="display: none;">+0</span>
+          </div>
+        </div>
+
+        <div class="board-row">
+          <!-- Evaluation Bar: ONLY shown in Analyze Mode -->
+          <div id="eval-bar" class="eval-bar" data-orientation="w" aria-label="Stockfish evaluation bar" title="Stockfish Evaluation">
+            <div id="eval-fill-white" class="eval-fill-white" style="height: 50%;"></div>
+            <div class="eval-midline"></div>
+            <span id="eval-bar-score" class="eval-score score-on-white">0.0</span>
+          </div>
+
+          <div id="chessboard"></div>
+          <div id="game-start-toast" class="game-start-toast hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="bottom-player-bar" class="player-bar active-turn">
+          <div class="player-info">
+            <span id="bottom-color-swatch" class="color-swatch swatch-w"></span>
+            <span id="bottom-player-name" class="player-name">White</span>
+            <span id="bottom-turn-pill" class="turn-pill">To move</span>
+          </div>
+          <div class="material-strip">
+            <div id="bottom-captured" class="captured-icons"></div>
+            <span id="bottom-material-badge" class="material-badge" style="display: none;">+0</span>
+          </div>
+        </div>
+
+        <div class="board-hint-footer" data-i18n-html="board-hint-footer">
+          Click or drag to move &bull; Right-click drag for arrows &bull; Press <kbd>M</kbd> for Menu
+        </div>
+      </div>
+
+      <!-- Player Insights Dashboard Stage (Replaces chessboard in Insights Mode) -->
+      <div id="insights-stage-wrap" class="insights-stage-wrap hidden">
+        <div id="insights-empty-stage" class="insights-empty-stage">
+          <div class="insights-empty-icon">🔎</div>
+          <h2>Player Mistakes &amp; Strengths</h2>
+          <p data-i18n-html="insights-empty-desc">Enter a Lichess or Chess.com username (or paste a PGN) on the right, pick a time range, and click <strong>Fetch &amp; Analyze</strong> to view the full report here.</p>
+        </div>
+
+        <div id="insights-report-pane" class="insights-report hidden">
+          <div class="insights-report-toolbar">
+            <div id="insights-report-title" class="insights-report-title"></div>
+            <div class="insights-card-controls">
+              <button type="button" id="btn-insights-save" class="btn btn-xs btn-primary">💾 Save Insight</button>
+              <button type="button" id="btn-insights-export" class="btn btn-xs">⬇ Export JSON</button>
+            </div>
+          </div>
+
+          <div class="insights-kpis" id="insights-kpis"></div>
+
+          <div id="insights-sf-card" class="insights-card hidden">
+            <div class="insights-card-head">
+              <strong>⚙ Deep Engine Analysis</strong>
+              <span id="insights-sf-meta" class="analysis-meta"></span>
+            </div>
+            <p class="insights-card-sub">
+              Some games lack pre-computed evaluations. Run local Stockfish WASM in batches to detect blunders &amp; generate puzzles.
+            </p>
+            <div class="insights-action-row">
+              <button type="button" id="btn-insights-run-sf" class="btn btn-primary">⚡ Analyze 15 Games with Stockfish</button>
+              <button type="button" id="btn-insights-stop-sf" class="btn hidden">⏹ Stop</button>
+            </div>
+          </div>
+
+          <div class="insights-card" id="insights-summary-card">
+            <div class="insights-card-head"><strong>💡 Strengths &amp; Weaknesses</strong></div>
+            <div id="insights-summary-lists"></div>
+          </div>
+
+          <div class="insights-card" id="insights-color-card">
+            <div class="insights-card-head"><strong>♟ White vs. Black Performance</strong></div>
+            <div id="insights-color-body"></div>
+          </div>
+
+          <div class="insights-grid-2">
+            <div class="insights-card" id="insights-phase-card">
+              <div class="insights-card-head"><strong>📊 Accuracy by Game Phase</strong></div>
+              <div id="insights-phase-body"></div>
+            </div>
+
+            <div class="insights-card" id="insights-clock-card">
+              <div class="insights-card-head"><strong>⏱ Time-Trouble Impact</strong></div>
+              <div id="insights-clock-body"></div>
+            </div>
+          </div>
+
+          <div class="insights-card" id="insights-openings-card">
+            <div class="insights-card-head">
+              <strong>📖 Opening Performance</strong>
+              <div class="insights-card-controls">
+                <select id="insights-openings-sort" class="insights-select-sm" aria-label="Sort openings">
+                  <option value="games">Most Played</option>
+                  <option value="worst-wr">Lowest Win %</option>
+                  <option value="best-wr">Highest Win %</option>
+                  <option value="worst-acc">Lowest Accuracy</option>
+                  <option value="best-acc">Highest Accuracy</option>
+                </select>
+                <button type="button" id="btn-insights-openings-toggle" class="btn btn-xs hidden">Show All</button>
+              </div>
+            </div>
+            <div id="insights-openings-body"></div>
+          </div>
+
+          <div class="insights-card" id="insights-puzzles-card">
+            <div class="insights-card-head">
+              <strong>🧩 Your Blunders to Practice</strong>
+              <span id="insights-puzzles-count" class="analysis-meta"></span>
+            </div>
+            <div id="insights-puzzles-filters" class="insights-filter-bar hidden">
+              <select id="insights-puzzle-severity" class="insights-select-sm" aria-label="Filter by severity">
+                <option value="all">All Severities</option>
+                <option value="Blunder">Blunders Only</option>
+                <option value="Mistake">Mistakes Only</option>
+              </select>
+              <select id="insights-puzzle-phase" class="insights-select-sm" aria-label="Filter by phase">
+                <option value="all">All Phases</option>
+                <option value="opening">Opening</option>
+                <option value="middlegame">Middlegame</option>
+                <option value="endgame">Endgame</option>
+              </select>
+              <select id="insights-puzzle-opening" class="insights-select-sm" aria-label="Filter by opening">
+                <option value="all">All Openings</option>
+              </select>
+            </div>
+            <div id="insights-puzzles-body"></div>
+          </div>
+
+          <div class="insights-card" id="insights-games-card">
+            <div class="insights-card-head">
+              <strong>📜 Analyzed Games</strong>
+              <div class="insights-card-controls">
+                <select id="insights-games-filter" class="insights-select-sm" aria-label="Filter games">
+                  <option value="all">All Games</option>
+                  <option value="win">Wins</option>
+                  <option value="draw">Draws</option>
+                  <option value="loss">Losses</option>
+                  <option value="eval">Evaluated Only</option>
+                </select>
+                <select id="insights-games-sort" class="insights-select-sm" aria-label="Sort games">
+                  <option value="recent">Most Recent</option>
+                  <option value="worst-acc">Lowest Accuracy</option>
+                  <option value="best-acc">Highest Accuracy</option>
+                  <option value="blunders">Most Blunders</option>
+                </select>
+              </div>
+            </div>
+            <div id="insights-games-body"></div>
+            <div id="insights-games-more-wrap" class="insights-more-wrap hidden">
+              <button type="button" id="btn-insights-games-toggle" class="btn btn-xs">Show All Games</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Study Hub Stage (Shown first when entering Study Mode, like lichess.org/study) -->
+      <div id="study-hub-wrap" class="study-hub-wrap hidden">
+        <div class="study-hub-header">
+          <div class="study-hub-title-group">
+            <h2>📚 My Studies</h2>
+            <p class="study-hub-subtitle">Select a study to open it on the board, or create a new one.</p>
+          </div>
+          <div class="study-hub-toolbar">
+            <input type="search" id="study-hub-search" class="code-input study-hub-search" placeholder="Filter studies…" aria-label="Filter studies" />
+            <button type="button" id="btn-study-hub-new" class="btn btn-primary btn-sm">+ New Study</button>
+          </div>
+        </div>
+
+        <div id="study-hub-grid" class="study-hub-grid" role="list" aria-label="Your studies"></div>
+      </div>
+
+      <!-- Blindfold Console Stage (Pure Notation, Piece-List, Mental Vision & Memory Quiz) -->
+      <div id="blindfold-console-stage" class="bf-console-stage hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- Right Column: Strictly Mode-Specific Panel -->
+    <aside class="side-panel" aria-label="Mode controls and moves">
+      <div id="ios-quick-dock" class="ios-quick-dock" aria-label="Quick mode controls">
+        <div id="ios-quick-status" class="ios-quick-status" aria-live="polite">
+          <span id="ios-quick-status-text" class="ios-quick-status-text">White to move</span>
+          <span id="ios-quick-status-badge" class="ios-quick-status-badge">White</span>
+        </div>
+        <div id="ios-quick-row-1" class="ios-quick-row hidden"></div>
+        <div id="ios-quick-row-2" class="ios-quick-row hidden"></div>
+      </div>
+      <div class="ios-panel-grabber-row">
+        <button type="button" id="btn-ios-panel-expand" class="ios-panel-grabber" aria-expanded="false" aria-label="Expand or collapse panel">
+          <span class="ios-panel-grabber-bar" aria-hidden="true"></span>
+          <span class="ios-panel-grabber-label">Expand Panel &amp; Options</span>
+        </button>
+        <button type="button" id="btn-ios-panel-settings" class="ios-panel-settings-btn" title="Settings" aria-label="Settings">⚙️</button>
+      </div>
+      <div class="status-card">
+        <div class="status-main">
+          <div id="status-title" class="status-title">White to move</div>
+          <div id="status-detail" class="status-detail">Move 1</div>
+          <div id="opening-detected-tag" class="opening-detected-tag hidden"></div>
+        </div>
+        <span id="status-badge" class="status-badge">White</span>
+      </div>
+
+      <!-- ================================================================
+           ANALYZE MODE ONLY: Stockfish Analysis Strip + Analytic Tools
+           ================================================================ -->
+      <div id="analyze-only-section" class="mode-section">
+        <div class="engine-box">
+          <div class="engine-box-header">
+            <div class="engine-score-group">
+              <span id="analysis-score-pill" class="analysis-score-pill">0.0</span>
+              <span id="analysis-depth-label" class="analysis-meta">SF 17 NNUE &bull; Depth 0</span>
+            </div>
+            <div class="engine-mini-toggles">
+              <label class="mini-pill-toggle" title="Toggle vertical evaluation bar">
+                <input type="checkbox" id="chk-eval-bar" checked />
+                <span>Eval Bar</span>
+              </label>
+              <label class="mini-pill-toggle" title="Show Stockfish best move arrow on board">
+                <input type="checkbox" id="chk-best-arrow" checked />
+                <span>Best Arrow</span>
+              </label>
+              <button type="button" class="btn-icon-sm" data-open-settings="engine" title="Engine &amp; Analysis Settings (Depth, MultiPV, Cloud)">⚙️</button>
+            </div>
+          </div>
+          <div id="analysis-pv-lines" class="analysis-pv-lines" aria-live="polite">
+            <div class="analysis-pv-placeholder">Calculating best lines…</div>
+          </div>
+        </div>
+
+        <!-- Analytic Sub-Tabs: Moves vs FEN/PGN (Analyze Mode Only) -->
+        <nav class="panel-tabs analyze-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-analyze-tab="moves" role="tab" aria-selected="true">Moves</button>
+          <button type="button" class="tab-btn" data-analyze-tab="explorer" role="tab" aria-selected="false">Explorer</button>
+          <button type="button" class="tab-btn" data-analyze-tab="fen" role="tab" aria-selected="false">FEN / PGN</button>
+        </nav>
+      </div>
+
+      <!-- ================================================================
+           UNIFIED PLAY VS BOT TABS & ACTIVE GAME COLLAPSE BANNER
+           ================================================================ -->
+      <div id="bot-unified-bar" class="hidden">
+        <nav class="panel-tabs analyze-tabs" role="tablist" aria-label="Bot engine type">
+          <button type="button" class="tab-btn active" data-bot-mode-tab="play" role="tab" aria-selected="true">🤖 Stockfish</button>
+          <button type="button" class="tab-btn" data-bot-mode-tab="maia" role="tab" aria-selected="false">🧠 Maia</button>
+          <button type="button" class="tab-btn" data-bot-mode-tab="custom" role="tab" aria-selected="false">🧬 Custom</button>
+        </nav>
+        <div id="bot-active-banner" class="bot-active-banner hidden">
+          <span id="bot-active-summary" class="bot-active-summary">Playing vs Bot</span>
+          <button type="button" id="btn-bot-toggle-setup" class="btn btn-xs">⚙ Change Setup</button>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           PLAY VS STOCKFISH MODE ONLY: Bot Setup & Play With Bot Button
+           ================================================================ -->
+      <div id="play-only-section" class="mode-section hidden">
+        <div class="engine-box">
+          <div class="bot-header-row">
+            <span class="bot-section-title">Stockfish Strength</span>
+            <span id="bot-level-desc" class="bot-level-desc">Level 3 &bull; Club (~1400)</span>
+          </div>
+
+          <div id="bot-level-grid" class="bot-level-grid" role="radiogroup" aria-label="Stockfish Level 1 to 8">
+            <button type="button" class="level-btn" data-level="1" role="radio" aria-checked="false">1</button>
+            <button type="button" class="level-btn" data-level="2" role="radio" aria-checked="false">2</button>
+            <button type="button" class="level-btn active" data-level="3" role="radio" aria-checked="true">3</button>
+            <button type="button" class="level-btn" data-level="4" role="radio" aria-checked="false">4</button>
+            <button type="button" class="level-btn" data-level="5" role="radio" aria-checked="false">5</button>
+            <button type="button" class="level-btn" data-level="6" role="radio" aria-checked="false">6</button>
+            <button type="button" class="level-btn" data-level="7" role="radio" aria-checked="false">7</button>
+            <button type="button" class="level-btn" data-level="8" role="radio" aria-checked="false">8</button>
+          </div>
+
+          <div class="side-choice-group" role="radiogroup" aria-label="Play as side">
+            <button type="button" class="side-btn active" data-side="w" title="Play as White" role="radio" aria-checked="true">⬜ White</button>
+            <button type="button" class="side-btn" data-side="random" title="Random side" role="radio" aria-checked="false">🎲 Random</button>
+            <button type="button" class="side-btn" data-side="b" title="Play as Black" role="radio" aria-checked="false">⬛ Black</button>
+          </div>
+
+          <!-- Starting Opening & Variation Selector -->
+          <div class="opening-picker">
+            <div class="opening-picker-header">
+              <span class="bot-section-title">Starting Opening</span>
+              <span id="opening-match-count" class="opening-match-count">3,865 lines</span>
+            </div>
+            <div class="opening-search-row">
+              <input
+                type="text"
+                id="opening-search-input"
+                class="opening-search-input"
+                placeholder="Search opening, variation, or ECO…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="btn-random-opening" class="btn-icon-sm" title="Pick a random popular opening &amp; variation">🎲</button>
+            </div>
+            <select id="opening-family-select" class="opening-select" aria-label="Select opening family">
+              <option value="">Standard Start (From Move 1)</option>
+            </select>
+            <select id="opening-variation-select" class="opening-select hidden" aria-label="Select opening variation"></select>
+            <div id="opening-pgn-preview" class="opening-pgn-preview hidden"></div>
+          </div>
+
+          <div class="play-bot-actions">
+            <button type="button" id="btn-new-bot-game" class="btn btn-primary">▶ Play with Stockfish</button>
+            <button type="button" id="btn-play-from-here" class="btn" title="Play vs Stockfish from current board position">Play Board</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           PLAY VS MAIA MODE ONLY: Human-Like Neural Net Setup & Cache Controls
+           ================================================================ -->
+      <div id="maia-only-section" class="mode-section hidden">
+        <div class="engine-box">
+          <!-- Download Consent & Progress Card (Shown before model is downloaded/loaded) -->
+          <div id="maia-download-box" class="maia-download-box">
+            <div class="maia-notice-title">⬇ One-Time Model Download Required</div>
+            <p class="maia-notice-text" data-i18n-html="maia-download-desc">
+              Maia 2 runs locally in your browser so it can play like a real human without a server.
+              Using it requires downloading the neural network model (<strong>~40.6 MB</strong>) once and saving it in your browser cache. You can delete it anytime after use.
+            </p>
+            <div id="maia-progress-wrap" class="maia-progress-wrap hidden">
+              <div class="maia-progress-bar">
+                <div id="maia-progress-fill" class="maia-progress-fill" style="width: 0%;"></div>
+              </div>
+              <div id="maia-download-status" class="maia-download-status">Preparing download…</div>
+            </div>
+            <button type="button" id="btn-download-maia" class="btn btn-primary maia-download-btn">
+              ⬇ Download &amp; Enable Maia (~41 MB)
+            </button>
+          </div>
+
+          <!-- Maia Gameplay Controls (Enabled once model is cached & loaded) -->
+          <div id="maia-controls-box" class="maia-controls-box hidden">
+            <div class="bot-header-row">
+              <span class="bot-section-title">Maia Human Rating</span>
+              <span id="maia-level-desc" class="bot-level-desc">Club (~1500 Elo)</span>
+            </div>
+
+            <div id="maia-level-grid" class="maia-level-grid" role="radiogroup" aria-label="Maia Rating Elo">
+              <button type="button" class="maia-level-btn" data-maia-elo="1100" role="radio" aria-checked="false">1100</button>
+              <button type="button" class="maia-level-btn" data-maia-elo="1300" role="radio" aria-checked="false">1300</button>
+              <button type="button" class="maia-level-btn active" data-maia-elo="1500" role="radio" aria-checked="true">1500</button>
+              <button type="button" class="maia-level-btn" data-maia-elo="1700" role="radio" aria-checked="false">1700</button>
+              <button type="button" class="maia-level-btn" data-maia-elo="1900" role="radio" aria-checked="false">1900</button>
+              <button type="button" class="maia-level-btn" data-maia-elo="2100" role="radio" aria-checked="false">2100</button>
+            </div>
+
+            <div class="side-choice-group" role="radiogroup" aria-label="Play as side against Maia">
+              <button type="button" class="side-btn maia-side-btn active" data-side="w" title="Play as White" role="radio" aria-checked="true">⬜ White</button>
+              <button type="button" class="side-btn maia-side-btn" data-side="random" title="Random side" role="radio" aria-checked="false">🎲 Random</button>
+              <button type="button" class="side-btn maia-side-btn" data-side="b" title="Play as Black" role="radio" aria-checked="false">⬛ Black</button>
+            </div>
+
+            <div class="play-bot-actions">
+              <button type="button" id="btn-new-maia-game" class="btn btn-primary">▶ Play with Maia</button>
+              <button type="button" id="btn-maia-from-here" class="btn" title="Play vs Maia from current board position">Play Board</button>
+            </div>
+
+            <div class="maia-storage-row">
+              <span id="maia-cache-status" class="maia-cache-status">Cached locally (~40.6 MB)</span>
+              <button type="button" id="btn-delete-maia" class="btn btn-danger-sm" title="Remove cached Maia model from browser storage">
+                🗑 Delete Maia After Use
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           CUSTOM / FRIEND BOT MODE ONLY: Bot Creator & Style-Biased Match
+           ================================================================ -->
+      <div id="custom-only-section" class="mode-section hidden">
+        <!-- Sub-Pane A: Select & Play Against a Cloned / Custom Bot -->
+        <div id="custom-play-pane" class="engine-box">
+          <div class="custom-select-row">
+            <select id="saved-bot-select" class="opening-select" aria-label="Select custom or friend bot"></select>
+            <button type="button" id="btn-open-create-bot" class="btn-icon-sm hidden" title="Create or import a new bot">➕</button>
+            <button type="button" id="btn-delete-bot" class="btn-icon-sm" title="Delete selected bot">🗑</button>
+          </div>
+
+          <div class="bot-profile-card">
+            <div class="bot-profile-top">
+              <span id="bot-profile-name" class="bot-profile-name">Club Tactician</span>
+              <div class="bot-profile-badges">
+                <span id="bot-archetype-badge" class="archetype-badge">⚔ Tactical</span>
+                <button type="button" id="btn-open-tune" class="trait-help-btn" title="Tune 14 style sliders">🎛 Tune</button>
+                <button type="button" id="btn-edit-repertoire" class="trait-help-btn" title="Configure preferred White/Black openings &amp; vs-defense lines">📖 Openings</button>
+                <button type="button" id="btn-view-heatmap" class="trait-help-btn" title="View player's 64-square piece heatmap &amp; full profile">🗺 Heatmap</button>
+                <button type="button" id="btn-traits-help" class="trait-help-btn" title="How these style traits work">?</button>
+                <span id="bot-profile-badge" class="bot-source-badge">~1550 Elo</span>
+              </div>
+            </div>
+            <div id="bot-profile-meta" class="bot-profile-meta">Style preset &bull; Fav: Italian Game, Sicilian</div>
+
+          </div>
+
+          <div class="side-choice-group" role="radiogroup" aria-label="Play as side against custom bot">
+            <button type="button" class="side-btn custom-side-btn active" data-cside="w" role="radio" aria-checked="true">⬜ White</button>
+            <button type="button" class="side-btn custom-side-btn" data-cside="random" role="radio" aria-checked="false">🎲 Random</button>
+            <button type="button" class="side-btn custom-side-btn" data-cside="b" role="radio" aria-checked="false">⬛ Black</button>
+          </div>
+
+          <div class="speed-choice-row">
+            <span class="speed-label">Think Speed</span>
+            <div class="speed-choice-group" role="radiogroup" aria-label="Bot out-of-book thinking speed">
+              <button type="button" class="speed-btn" data-cspeed="fast" title="~0.3s • MultiPV 3" role="radio" aria-checked="false">⚡ Fast</button>
+              <button type="button" class="speed-btn active" data-cspeed="balanced" title="~0.6s • MultiPV 4" role="radio" aria-checked="true">⚖ Balanced</button>
+              <button type="button" class="speed-btn" data-cspeed="deep" title="~1.5s • MultiPV 5" role="radio" aria-checked="false">🧠 Deep</button>
+            </div>
+            <button type="button" class="btn-icon-sm" data-open-settings="gameplay" title="Gameplay &amp; Pacing Settings">⚙️</button>
+          </div>
+
+          <div class="speed-choice-row">
+            <span class="speed-label">Bot Brain</span>
+            <div class="speed-choice-group" role="radiogroup" aria-label="Custom bot move selection engine">
+              <button type="button" class="speed-btn custom-move-engine-btn active" data-cmoveengine="stockfish" title="Style-biased Stockfish MultiPV" role="radio" aria-checked="true">Stockfish Only</button>
+              <button type="button" id="btn-play-maia-hybrid" class="speed-btn custom-move-engine-btn" data-cmoveengine="maia-stockfish" title="Maia 2 human moves + Stockfish blunder guard + player style (1100–2100 Elo)" role="radio" aria-checked="false">🧠 Maia + SF</button>
+            </div>
+          </div>
+
+          <div id="custom-maia-download-box" class="maia-download-box hidden">
+            <div class="maia-notice-title">⬇ Maia 2 Model Required</div>
+            <p class="maia-notice-text" data-i18n-html="custom-maia-download-desc">
+              This bot uses <strong>Maia + Stockfish</strong>. Download Maia 2 (~41 MB, cached locally) before playing.
+            </p>
+            <div id="custom-maia-progress-wrap" class="maia-progress-wrap hidden">
+              <div class="maia-progress-bar">
+                <div id="custom-maia-progress-fill" class="maia-progress-fill" style="width: 0%;"></div>
+              </div>
+              <div id="custom-maia-download-status" class="maia-download-status">Preparing download…</div>
+            </div>
+            <button type="button" id="btn-download-maia-custom" class="btn btn-primary maia-download-btn">
+              ⬇ Download &amp; Enable Maia (~41 MB)
+            </button>
+          </div>
+
+          <div class="play-bot-actions">
+            <button type="button" id="btn-start-custom-game" class="btn btn-primary">▶ Play vs Bot</button>
+            <button type="button" id="btn-open-creator" class="btn">➕ Clone Friend</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           PUZZLE MODE ONLY: Difficulty, Themes, Rush/Survival & Endless
+           ================================================================ -->
+      <div id="puzzle-only-section" class="mode-section hidden">
+        <div class="engine-box">
+          <div id="puzzle-insights-back-bar" class="puzzle-insights-back-bar hidden">
+            <button type="button" id="btn-puzzle-back-insights" class="btn btn-xs" title="Return to Player Insights">← Back to Player Insights</button>
+          </div>
+          <div class="puzzle-submode-row" role="tablist" aria-label="Puzzle Play Style">
+            <button type="button" class="puzzle-submode-btn active" data-puzzle-submode="endless" role="tab" aria-selected="true">♾ Endless</button>
+            <button type="button" class="puzzle-submode-btn" data-puzzle-submode="rush" role="tab" aria-selected="false">⏱ Rush 3m</button>
+            <button type="button" class="puzzle-submode-btn" data-puzzle-submode="survival" role="tab" aria-selected="false">❤ Survival</button>
+          </div>
+
+          <div id="puzzle-rush-bar" class="puzzle-rush-bar hidden">
+            <div class="puzzle-rush-metrics">
+              <span id="puzzle-rush-timer" class="puzzle-rush-badge">⏱ 03:00</span>
+              <span id="puzzle-rush-lives" class="puzzle-rush-badge">❤❤❤</span>
+              <span class="puzzle-rush-score">Score: <strong id="puzzle-rush-score">0</strong></span>
+              <span class="puzzle-rush-best">Best: <strong id="puzzle-rush-best">0</strong></span>
+            </div>
+            <button type="button" id="btn-puzzle-rush-start" class="btn btn-primary btn-xs">▶ Start</button>
+          </div>
+
+          <div id="puzzle-endless-filters">
+            <div class="bot-header-row">
+              <span class="bot-section-title">Puzzle Difficulty</span>
+              <span id="puzzle-diff-desc" class="bot-level-desc">Easy &bull; 800–1150</span>
+            </div>
+
+            <div id="puzzle-diff-grid" class="puzzle-diff-grid" role="radiogroup" aria-label="Puzzle Difficulty">
+              <button type="button" class="puzzle-diff-btn active" data-puzzle-diff="easy" role="radio" aria-checked="true">Easy</button>
+              <button type="button" class="puzzle-diff-btn" data-puzzle-diff="medium" role="radio" aria-checked="false">Medium</button>
+              <button type="button" class="puzzle-diff-btn" data-puzzle-diff="hard" role="radio" aria-checked="false">Hard</button>
+              <button type="button" class="puzzle-diff-btn" data-puzzle-diff="master" role="radio" aria-checked="false">Master</button>
+              <button type="button" class="puzzle-diff-btn" data-puzzle-diff="adaptive" role="radio" aria-checked="false">Adaptive</button>
+            </div>
+
+            <div class="puzzle-theme-filter-row">
+              <label class="field-label" for="puzzle-theme-select">Theme / Pool</label>
+              <select id="puzzle-theme-select" class="opening-select" aria-label="Filter puzzles by theme">
+                <option value="all">All Themes</option>
+                <option value="missed">Missed Puzzles (0)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="puzzle-stats-row">
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Rating</span>
+              <strong id="puzzle-rating-val">1200</strong>
+            </div>
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Streak</span>
+              <strong id="puzzle-streak-val">0</strong>
+            </div>
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Solved</span>
+              <strong id="puzzle-solved-val">0</strong>
+            </div>
+          </div>
+
+          <div class="puzzle-info-card">
+            <div class="puzzle-info-top">
+              <span id="puzzle-title" class="puzzle-title">Loading puzzle…</span>
+              <span id="puzzle-elo-badge" class="puzzle-elo-badge">~900</span>
+            </div>
+            <div id="puzzle-themes" class="puzzle-themes"></div>
+          </div>
+
+          <div id="puzzle-feedback" class="puzzle-feedback">Find the best move!</div>
+
+          <div class="puzzle-action-row-4">
+            <button type="button" id="btn-puzzle-hint" class="btn" title="Hint (H)">💡 Hint</button>
+            <button type="button" id="btn-puzzle-solution" class="btn" title="Show Solution (S)">👁 Solution</button>
+            <button type="button" id="btn-puzzle-retry" class="btn" title="Retry (R)">⟳ Retry</button>
+            <button type="button" id="btn-puzzle-next" class="btn btn-primary" title="Next Puzzle (N / Space)">⏭ Next</button>
+          </div>
+
+          <div class="puzzle-toggle-row">
+            <button type="button" class="btn btn-xs" data-open-settings="gameplay">⚙️ Puzzle Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           COURSE MODE ONLY: Interactive Books, PGN & Lichess Study Reader/Drill
+           ================================================================ -->
+      <div id="course-only-section" class="mode-section hidden">
+        <div class="engine-box course-box">
+          <div class="course-top-row">
+            <select id="course-select" class="opening-select course-select" aria-label="Select course"></select>
+            <button type="button" id="btn-course-toggle-import" class="btn btn-primary btn-xs" title="Import PGN, Lichess Study, or Book JSON">➕ Import</button>
+            <button type="button" id="btn-course-delete" class="btn btn-xs hidden" title="Delete selected imported course">🗑</button>
+          </div>
+
+          <div id="course-import-drawer" class="course-import-drawer hidden">
+            <div class="course-import-tabs" role="tablist" aria-label="Course import source">
+              <button type="button" class="source-pill active" data-course-import-tab="pgn" role="tab" aria-selected="true">PGN / File</button>
+              <button type="button" class="source-pill" data-course-import-tab="lichess" role="tab" aria-selected="false">Lichess Study</button>
+              <button type="button" class="source-pill" data-course-import-tab="json" role="tab" aria-selected="false">Book JSON</button>
+            </div>
+
+            <div id="course-import-pgn-pane" class="course-import-pane">
+              <input type="text" id="course-import-title" class="code-input" placeholder="Course title (optional, auto-detected from PGN)" />
+              <textarea id="course-import-pgn" class="code-input course-textarea" rows="4" placeholder="Paste PGN or Lichess Study PGN here (supports chapters, {comments}, (variations), [%cal] arrows)…"></textarea>
+              <div class="course-import-actions">
+                <label class="btn btn-xs course-file-label">
+                  📂 Choose .pgn / .json
+                  <input type="file" id="course-import-file" accept=".pgn,.txt,.json" hidden />
+                </label>
+                <button type="button" id="btn-course-do-import-pgn" class="btn btn-primary btn-xs">Import PGN</button>
+              </div>
+            </div>
+
+            <div id="course-import-lichess-pane" class="course-import-pane hidden">
+              <input type="text" id="course-import-lichess-url" class="code-input" placeholder="Paste Lichess Study URL or 8-char ID (e.g. jyBdvzW0)" />
+              <div class="course-import-actions">
+                <span class="course-hint-text">Public studies only</span>
+                <button type="button" id="btn-course-do-import-lichess" class="btn btn-primary btn-xs">Fetch Study</button>
+              </div>
+            </div>
+
+            <div id="course-import-json-pane" class="course-import-pane hidden">
+              <textarea id="course-import-json" class="code-input course-textarea" rows="4" placeholder="Paste Course JSON generated by scripts/import_chess_book.py…"></textarea>
+              <div class="course-import-actions">
+                <label class="btn btn-xs course-file-label">
+                  📂 Choose .json
+                  <input type="file" id="course-import-json-file" accept=".json" hidden />
+                </label>
+                <button type="button" id="btn-course-do-import-json" class="btn btn-primary btn-xs">Import JSON</button>
+              </div>
+            </div>
+
+            <div id="course-import-feedback" class="feedback-msg"></div>
+          </div>
+
+          <div class="course-chapter-row">
+            <select id="course-chapter-select" class="opening-select" aria-label="Select chapter"></select>
+            <div class="course-mode-toggle" role="tablist" aria-label="Course interaction mode">
+              <button type="button" class="course-mode-btn active" data-course-submode="study" role="tab" aria-selected="true">📖 Read</button>
+              <button type="button" class="course-mode-btn" data-course-submode="drill" role="tab" aria-selected="false">🎯 Drill</button>
+            </div>
+          </div>
+
+          <div id="course-drill-bar" class="course-drill-bar hidden">
+            <div class="course-drill-side">
+              <span class="field-label">Drill Side:</span>
+              <button type="button" class="course-side-pill active" data-drill-side="w">White</button>
+              <button type="button" class="course-side-pill" data-drill-side="b">Black</button>
+              <button type="button" class="course-side-pill" data-drill-side="both">Both</button>
+            </div>
+            <div class="course-drill-actions">
+              <span id="course-drill-progress" class="course-drill-progress">0 / 0</span>
+              <button type="button" id="btn-course-hint" class="btn btn-xs">💡 Hint</button>
+              <button type="button" id="btn-course-solution" class="btn btn-xs">👁 Show</button>
+              <button type="button" id="btn-course-restart-drill" class="btn btn-xs">↺ Restart</button>
+            </div>
+          </div>
+
+          <div id="course-nav-bar" class="course-nav-bar">
+            <button type="button" id="btn-course-start" class="btn btn-xs" title="Chapter start">⏮</button>
+            <button type="button" id="btn-course-prev" class="btn btn-xs" title="Previous move (←)">◀</button>
+            <span id="course-node-indicator" class="course-node-indicator">Start</span>
+            <button type="button" id="btn-course-next" class="btn btn-xs" title="Next move (→)">▶</button>
+            <button type="button" id="btn-course-end" class="btn btn-xs" title="End of mainline">⏭</button>
+            <button type="button" id="btn-course-next-chapter" class="btn btn-xs" title="Next chapter">Next Ch ⏩</button>
+          </div>
+
+          <div id="course-comment-box" class="course-comment-box"></div>
+          <div id="course-moves-box" class="course-moves-box" aria-label="Course moves and annotations"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           STUDY MODE ONLY: Lichess-style Study Workspace
+           ================================================================ -->
+      <div id="study-only-section" class="mode-section hidden">
+        <div id="study-hub-sidebar-pane" class="engine-box study-box">
+          <div class="bot-header-row">
+            <span class="bot-section-title">Import Study</span>
+            <span class="bot-level-desc">PGN or Lichess</span>
+          </div>
+          <p class="study-hub-side-note">Click any study card on the left to open it on the chessboard, or import a PGN / public Lichess study below.</p>
+          <div class="study-import-tabs">
+            <button type="button" class="study-hub-import-tab active" data-hub-import="pgn">PGN Text / File</button>
+            <button type="button" class="study-hub-import-tab" data-hub-import="lichess">Lichess Study</button>
+          </div>
+          <div id="study-hub-import-pgn-pane" class="study-import-pane">
+            <textarea id="study-hub-import-pgn-text" class="code-input course-textarea" rows="4" placeholder="Paste PGN (supports multi-chapter, variations, comments, [%cal], [%csl])…"></textarea>
+            <div class="course-import-actions">
+              <label class="btn btn-xs course-file-label">
+                📂 File
+                <input type="file" id="study-hub-import-pgn-file" accept=".pgn,.txt" hidden />
+              </label>
+              <button type="button" id="btn-study-hub-do-import-pgn" class="btn btn-primary btn-xs">Import &amp; Open</button>
+            </div>
+          </div>
+          <div id="study-hub-import-lichess-pane" class="study-import-pane hidden">
+            <input type="text" id="study-hub-import-lichess-url" class="code-input" placeholder="Lichess Study URL or 8-char ID (public)" />
+            <div class="course-import-actions">
+              <span class="course-hint-text">Imports all chapters &amp; notes</span>
+              <button type="button" id="btn-study-hub-do-import-lichess" class="btn btn-primary btn-xs">Fetch &amp; Open</button>
+            </div>
+          </div>
+          <div id="study-hub-import-feedback" class="feedback-msg"></div>
+        </div>
+
+        <div id="study-workspace-pane" class="engine-box study-box hidden">
+          <div class="study-header-row">
+            <button type="button" id="btn-study-back-hub" class="btn btn-xs" title="Back to all studies">← Studies</button>
+            <select id="study-select" class="opening-select study-select" aria-label="Select study"></select>
+            <div class="study-header-actions">
+              <button type="button" id="btn-study-new" class="btn btn-xs btn-primary" title="Create new study">+ Study</button>
+              <button type="button" id="btn-study-rename" class="btn btn-xs" title="Rename study">✏️</button>
+              <button type="button" id="btn-study-delete" class="btn btn-xs" title="Delete study">🗑</button>
+            </div>
+          </div>
+
+          <div class="study-io-row">
+            <button type="button" id="btn-study-import-toggle" class="btn btn-xs">📥 Import PGN / Lichess</button>
+            <button type="button" id="btn-study-export-pgn" class="btn btn-xs">📤 Export PGN</button>
+            <button type="button" class="btn btn-xs" data-open-settings="engine" title="Configure Study Mode live engine in Settings">⚙️ Engine</button>
+          </div>
+
+          <div id="study-import-drawer" class="study-import-drawer hidden">
+            <div class="study-import-tabs">
+              <button type="button" class="study-import-tab active" data-study-import="pgn">PGN Text / File</button>
+              <button type="button" class="study-import-tab" data-study-import="lichess">Lichess Study</button>
+            </div>
+            <div id="study-import-pgn-pane" class="study-import-pane">
+              <textarea id="study-import-pgn-text" class="code-input course-textarea" rows="3" placeholder="Paste PGN (supports multi-chapter, variations, comments, [%cal], [%csl])…"></textarea>
+              <div class="course-import-actions">
+                <label class="btn btn-xs course-file-label">
+                  📂 File
+                  <input type="file" id="study-import-pgn-file" accept=".pgn,.txt" hidden />
+                </label>
+                <button type="button" id="btn-study-do-import-pgn" class="btn btn-primary btn-xs">Import PGN</button>
+              </div>
+            </div>
+            <div id="study-import-lichess-pane" class="study-import-pane hidden">
+              <input type="text" id="study-import-lichess-url" class="code-input" placeholder="Lichess Study URL or 8-char ID (public)" />
+              <div class="course-import-actions">
+                <span class="course-hint-text">Imports all chapters &amp; notes</span>
+                <button type="button" id="btn-study-do-import-lichess" class="btn btn-primary btn-xs">Fetch Study</button>
+              </div>
+            </div>
+            <div id="study-import-feedback" class="feedback-msg"></div>
+          </div>
+
+          <!-- Chapter List -->
+          <div class="study-chapters-section">
+            <div class="study-chapters-header">
+              <span class="field-label">Chapters (<span id="study-chapter-count">0</span>)</span>
+              <div class="study-chapter-add-actions">
+                <button type="button" id="btn-study-add-chapter" class="btn btn-xs">+ Chapter</button>
+                <button type="button" id="btn-study-add-fen-chapter" class="btn btn-xs" title="New chapter from custom FEN">+ From FEN</button>
+              </div>
+            </div>
+            <div id="study-new-fen-drawer" class="study-new-fen-drawer hidden">
+              <input type="text" id="study-new-fen-name" class="code-input" placeholder="Chapter name (e.g. Lucena Position)" />
+              <input type="text" id="study-new-fen-input" class="code-input" placeholder="Paste FEN (leave blank for standard)" />
+              <div class="course-import-actions">
+                <select id="study-new-fen-orient" class="opening-select" style="width:auto;">
+                  <option value="w">White at bottom</option>
+                  <option value="b">Black at bottom</option>
+                </select>
+                <button type="button" id="btn-study-create-fen-chapter" class="btn btn-primary btn-xs">Create Chapter</button>
+              </div>
+            </div>
+            <div id="study-chapter-list" class="study-chapter-list" role="listbox" aria-label="Study chapters"></div>
+          </div>
+
+          <!-- Navigation & Line Controls -->
+          <div class="study-nav-bar">
+            <button type="button" id="btn-study-start" class="btn btn-xs" title="Chapter start">⏮</button>
+            <button type="button" id="btn-study-prev" class="btn btn-xs" title="Previous move (←)">◀</button>
+            <span id="study-node-indicator" class="course-node-indicator">Start</span>
+            <button type="button" id="btn-study-next" class="btn btn-xs" title="Next move (→)">▶</button>
+            <button type="button" id="btn-study-end" class="btn btn-xs" title="End of mainline">⏭</button>
+            <button type="button" id="btn-study-promote" class="btn btn-xs" title="Promote variation to mainline">↑ Promote</button>
+            <button type="button" id="btn-study-del-node" class="btn btn-xs" title="Delete move and continuation">✂ Del</button>
+          </div>
+
+          <!-- Workspace Tabs: Move Tree | Annotate | Engine -->
+          <div class="study-subtabs" role="tablist">
+            <button type="button" class="study-subtab active" data-study-tab="tree" role="tab" aria-selected="true">🌿 Move Tree</button>
+            <button type="button" class="study-subtab" data-study-tab="annotate" role="tab" aria-selected="false">💬 Comment &amp; Glyphs</button>
+            <button type="button" class="study-subtab" data-study-tab="engine" role="tab" aria-selected="false">🐟 Engine</button>
+          </div>
+
+          <div id="study-tab-tree" class="study-tab-pane">
+            <div id="study-move-tree" class="study-move-tree" aria-label="Study move tree"></div>
+            <div id="study-inline-comment" class="study-inline-comment hidden"></div>
+          </div>
+
+          <div id="study-tab-annotate" class="study-tab-pane hidden">
+            <div class="study-nag-bar" role="group" aria-label="Move evaluation glyphs">
+              <span class="field-label">Glyph:</span>
+              <button type="button" class="study-nag-btn" data-nag="!">!</button>
+              <button type="button" class="study-nag-btn" data-nag="?">?</button>
+              <button type="button" class="study-nag-btn" data-nag="!!">!!</button>
+              <button type="button" class="study-nag-btn" data-nag="??">??</button>
+              <button type="button" class="study-nag-btn" data-nag="!?">!?</button>
+              <button type="button" class="study-nag-btn" data-nag="?!">?!</button>
+            </div>
+            <textarea id="study-comment-input" class="code-input study-comment-textarea" rows="4" placeholder="Write commentary for the current move or starting position…"></textarea>
+            <div class="study-draw-hint" data-i18n-html="study-draw-hint">
+              Right-click board to draw saved arrows &amp; squares: <strong>Green</strong> (default), <strong>Red</strong> (Shift), <strong>Blue</strong> (Alt), <strong>Amber</strong> (Ctrl).
+            </div>
+          </div>
+
+          <div id="study-tab-engine" class="study-tab-pane hidden">
+            <div class="study-engine-summary">
+              <span id="study-engine-score" class="analysis-score-pill">0.0</span>
+              <span id="study-engine-depth" class="analysis-meta">Engine Off</span>
+            </div>
+            <div id="study-engine-pv" class="analysis-pv-lines" aria-live="polite">
+              <div class="analysis-pv-placeholder">Enable 🐟 Engine above to analyze the current study position.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           PLAYER INSIGHTS MODE ONLY: Time-Range Game Import & Mistake Analyzer
+           ================================================================ -->
+      <div id="insights-only-section" class="mode-section hidden">
+        <div class="engine-box insights-box">
+          <div class="bot-header-row">
+            <span class="bot-section-title">Player Mistakes &amp; Strengths</span>
+            <span id="insights-status-pill" class="bot-level-desc">Ready</span>
+          </div>
+
+          <div class="field-group">
+            <div class="creator-source-tabs" role="radiogroup" aria-label="Insights data source">
+              <button type="button" class="source-pill active" data-insights-source="lichess" role="radio" aria-checked="true">Lichess</button>
+              <button type="button" class="source-pill" data-insights-source="chesscom" role="radio" aria-checked="false">Chess.com</button>
+              <button type="button" class="source-pill" data-insights-source="pgn" role="radio" aria-checked="false">PGN</button>
+            </div>
+          </div>
+
+          <div class="creator-options-grid">
+            <div class="field-group">
+              <label class="field-label" for="insights-time-format">Time Format</label>
+              <select id="insights-time-format" class="opening-select">
+                <option value="all" selected>All Formats</option>
+                <option value="bullet">⚡ Bullet</option>
+                <option value="blitz">🔥 Blitz</option>
+                <option value="rapid">⏱ Rapid</option>
+                <option value="classical">🏛 Classical</option>
+                <option value="rapid,classical">⏱ Rapid &amp; Classical</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="insights-sample-size">Games Limit</label>
+              <select id="insights-sample-size" class="opening-select">
+                <option value="all" selected>All in range</option>
+                <option value="120">Up to 120</option>
+                <option value="300">Up to 300</option>
+                <option value="1000">Up to 1,000</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="creator-options-grid">
+            <div class="field-group">
+              <label class="field-label" for="insights-time-range">Time Range</label>
+              <select id="insights-time-range" class="opening-select">
+                <option value="30d" selected>Last 30 Days</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="90d">Last 3 Months</option>
+                <option value="365d">Last 1 Year</option>
+                <option value="all">All Time</option>
+                <option value="custom">Custom Dates…</option>
+              </select>
+            </div>
+            <div id="insights-custom-dates" class="field-group custom-dates-full hidden">
+              <label class="field-label" for="insights-date-from">From / To (DD/MM/YYYY)</label>
+              <div class="date-range-inputs">
+                <input id="insights-date-from" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="code-input date-input" aria-label="Insights start date (DD/MM/YYYY)" />
+                <input id="insights-date-to" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="code-input date-input" aria-label="Insights end date (DD/MM/YYYY)" />
+              </div>
+            </div>
+          </div>
+
+          <div id="insights-online-fields" class="creator-fields">
+            <div class="field-group">
+              <label id="insights-user-label" class="field-label" for="insights-username">Lichess Username</label>
+              <input
+                id="insights-username"
+                type="text"
+                class="code-input"
+                placeholder="Enter username to scout…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+            <div class="insights-action-row">
+              <button type="button" id="btn-insights-fetch" class="btn btn-primary">🔎 Fetch &amp; Analyze</button>
+              <button type="button" id="btn-insights-cancel" class="btn hidden">✕ Cancel</button>
+            </div>
+          </div>
+
+          <div id="insights-pgn-fields" class="creator-fields hidden">
+            <div class="field-group">
+              <label class="field-label" for="insights-pgn-player">Target Player Name (Optional)</label>
+              <input id="insights-pgn-player" type="text" class="code-input" placeholder="Auto-detect from PGN…" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="insights-pgn-text">Paste PGN or Upload File</label>
+              <input id="insights-pgn-file" type="file" accept=".pgn,.txt" class="code-input" />
+              <textarea id="insights-pgn-text" class="code-textarea" rows="3" placeholder="Paste multi-game PGN here…" aria-label="Paste multi-game PGN for insights"></textarea>
+            </div>
+            <button type="button" id="btn-insights-analyze-pgn" class="btn btn-primary">🔎 Analyze PGN</button>
+          </div>
+
+          <div id="insights-feedback" class="feedback-msg"></div>
+
+          <div id="insights-saved-box" class="insights-saved-box">
+            <div class="insights-card-head">
+              <strong>💾 Saved Insights</strong>
+              <span id="insights-saved-count" class="analysis-meta">0</span>
+            </div>
+            <div id="insights-saved-list" class="insights-saved-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           GAME REVIEW MODE ONLY: Chess.com-style Accuracy, Eval Graph & Coach
+           ================================================================ -->
+      <div id="review-only-section" class="mode-section hidden">
+        <nav id="review-sub-tabs" class="panel-tabs review-sub-tabs hidden" role="tablist" aria-label="Game Review view">
+          <button type="button" class="tab-btn active" data-review-subtab="review" role="tab" aria-selected="true">📊 Review</button>
+          <button type="button" class="tab-btn" data-review-subtab="moves" role="tab" aria-selected="false">📝 Moves</button>
+        </nav>
+        <div id="review-box" class="engine-box review-box">
+          <div class="bot-header-row">
+            <span class="bot-section-title">Game Review</span>
+            <select id="review-depth-select" class="opening-select review-depth-select" aria-label="Review analysis depth">
+              <option value="fast">Fast (Depth 10)</option>
+              <option value="balanced" selected>Balanced (Depth 14)</option>
+              <option value="deep">Deep (Depth 18)</option>
+            </select>
+          </div>
+
+          <!-- Perspective Selector: Analyze from White, Black, or Both -->
+          <div class="review-perspective-row">
+            <span class="field-label">Analyze From</span>
+            <div class="creator-source-tabs review-perspective-tabs" role="radiogroup" aria-label="Analyze perspective">
+              <button type="button" class="source-pill active" data-review-side="both" role="radio" aria-checked="true">Both</button>
+              <button type="button" class="source-pill" data-review-side="w" role="radio" aria-checked="false">⬜ White</button>
+              <button type="button" class="source-pill" data-review-side="b" role="radio" aria-checked="false">⬛ Black</button>
+            </div>
+            <button type="button" id="btn-review-toggle-import" class="btn btn-xs hidden" title="Show game import &amp; source options">📥 Import / Switch Game</button>
+          </div>
+
+          <!-- Game Source Selector -->
+          <div id="review-source-tabs" class="creator-source-tabs" role="tablist" aria-label="Game Review source">
+            <button type="button" class="source-pill active" data-review-source="current" role="tab" aria-selected="true">Current Game</button>
+            <button type="button" class="source-pill" data-review-source="pgn" role="tab" aria-selected="false">Paste / PGN</button>
+            <button type="button" class="source-pill" data-review-source="online" role="tab" aria-selected="false">Chess.com / Lichess</button>
+          </div>
+
+          <!-- Source 1: Current Board / Bot Game -->
+          <div id="review-src-current" class="review-src-pane">
+            <div class="creator-options-grid">
+              <div class="field-group">
+                <label class="field-label" for="review-white-elo">White Rating</label>
+                <input id="review-white-elo" type="number" min="200" max="3200" value="1500" class="code-input" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="review-black-elo">Black Rating</label>
+                <input id="review-black-elo" type="number" min="200" max="3200" value="1500" class="code-input" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btn-run-review" class="btn btn-primary">🔍 Start Game Review</button>
+              <button type="button" id="btn-cancel-review" class="btn hidden">✕ Cancel</button>
+            </div>
+          </div>
+
+          <!-- Source 2: Paste or Upload PGN -->
+          <div id="review-src-pgn" class="review-src-pane hidden">
+            <textarea id="review-pgn-input" class="code-textarea review-pgn-textarea" spellcheck="false" placeholder="Paste full PGN here..."></textarea>
+            <div class="review-pgn-actions">
+              <label class="btn" for="review-pgn-file">📁 Upload .pgn</label>
+              <input id="review-pgn-file" type="file" accept=".pgn,.txt" class="hidden" />
+              <button type="button" id="btn-load-review-pgn" class="btn btn-primary">Load &amp; Review</button>
+            </div>
+          </div>
+
+          <!-- Source 3: Chess.com / Lichess Recent Games -->
+          <div id="review-src-online" class="review-src-pane hidden">
+            <div class="review-online-row">
+              <div class="creator-source-tabs review-platform-tabs">
+                <button type="button" class="source-pill active" data-review-platform="lichess">Lichess</button>
+                <button type="button" class="source-pill" data-review-platform="chesscom">Chess.com</button>
+              </div>
+              <input id="review-username-input" type="text" class="code-input" placeholder="Username..." aria-label="Player username for game review" />
+              <button type="button" id="btn-fetch-review-games" class="btn btn-primary">Fetch</button>
+            </div>
+            <div id="review-online-status" class="review-status-note"></div>
+            <div id="review-online-list" class="review-online-list hidden"></div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="review-progress-wrap" class="review-progress-wrap hidden">
+            <div class="maia-progress-bar">
+              <div id="review-progress-fill" class="maia-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="review-progress-text" class="review-progress-text">Preparing Stockfish…</div>
+          </div>
+
+          <!-- Review Results -->
+          <div id="review-results-wrap" class="review-results-wrap hidden">
+            <!-- Accuracy & Est. Elo Summary -->
+            <div class="review-summary-card">
+              <div id="review-stat-white" class="review-player-stat">
+                <span class="review-player-label">⬜ White</span>
+                <span id="review-acc-white" class="review-acc-value">—%</span>
+                <span id="review-elo-white" class="review-elo-est">Est. —</span>
+              </div>
+              <div class="review-summary-mid">
+                <span class="review-summary-title">CAPS2 Accuracy</span>
+                <span id="review-opening-pill" class="review-opening-pill hidden"></span>
+              </div>
+              <div id="review-stat-black" class="review-player-stat">
+                <span class="review-player-label">⬛ Black</span>
+                <span id="review-acc-black" class="review-acc-value">—%</span>
+                <span id="review-elo-black" class="review-elo-est">Est. —</span>
+              </div>
+            </div>
+
+            <!-- Interactive Eval Graph -->
+            <div class="review-graph-wrap">
+              <canvas id="review-eval-canvas" width="360" height="82" role="img" aria-label="Evaluation graph — click to jump to a move" title="Click anywhere on the graph to jump to that move"></canvas>
+            </div>
+
+            <!-- Coach Commentary & Retry Mistake Card -->
+            <div id="review-coach-card" class="review-coach-card">
+              <div class="review-coach-header">
+                <span id="review-move-badge" class="review-move-badge">—</span>
+                <span id="review-move-title" class="review-move-title">Select a move</span>
+                <span id="review-move-eval" class="review-move-eval">0.0</span>
+              </div>
+              <p id="review-coach-text" class="review-coach-text">Step through the game or click the eval graph to inspect each move.</p>
+              <div id="review-best-line" class="review-best-line hidden"></div>
+              <div id="review-retry-banner" class="review-retry-banner hidden"></div>
+              <div class="review-coach-actions">
+                <button type="button" id="btn-review-show-best" class="btn btn-sm hidden">💡 Show Best Move</button>
+                <button type="button" id="btn-review-retry" class="btn btn-sm btn-primary hidden">🎯 Retry Mistake</button>
+                <button type="button" id="btn-review-back-to-game" class="btn btn-sm btn-primary hidden">↩ Back to Game</button>
+                <button type="button" id="btn-review-next-mistake" class="btn btn-sm">⏭ Next Mistake</button>
+              </div>
+            </div>
+
+            <!-- Move Classification Counts -->
+            <div id="review-class-grid" class="review-class-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           GUESS THE ELO MODE ONLY: Random Game Rating Guessing
+           ================================================================ -->
+      <div id="guess-elo-only-section" class="mode-section hidden">
+        <nav id="guess-sub-tabs" class="panel-tabs review-sub-tabs" role="tablist" aria-label="Guess the Elo view">
+          <button type="button" class="tab-btn active" data-guess-subtab="guess" role="tab" aria-selected="true">🎯 Guess</button>
+          <button type="button" class="tab-btn" data-guess-subtab="moves" role="tab" aria-selected="false">📝 Moves</button>
+        </nav>
+        <div id="guess-active-banner" class="bot-active-banner hidden">
+          <span id="guess-active-summary" class="bot-active-summary">Guess the Elo</span>
+          <button type="button" id="btn-guess-toggle-setup" class="btn btn-xs">⚙ Change Setup</button>
+        </div>
+        <div id="guess-elo-box" class="engine-box guess-elo-box">
+          <div id="guess-setup-wrap" class="guess-setup-wrap">
+          <div class="puzzle-submode-row guess-submode-row" role="tablist" aria-label="Guess the Elo play style">
+            <button type="button" class="puzzle-submode-btn guess-submode-btn active" data-guess-submode="endless" role="tab" aria-selected="true">♾ Endless</button>
+            <button type="button" class="puzzle-submode-btn guess-submode-btn" data-guess-submode="challenge" role="tab" aria-selected="false">🏆 5-Round Challenge</button>
+          </div>
+
+          <div id="guess-challenge-bar" class="puzzle-rush-bar guess-challenge-bar hidden">
+            <div class="puzzle-rush-metrics">
+              <span id="guess-challenge-round" class="puzzle-rush-badge">Round 1 / 5</span>
+              <span class="puzzle-rush-score">Score: <strong id="guess-challenge-score">0</strong></span>
+              <span class="puzzle-rush-best">Best: <strong id="guess-challenge-best">0</strong></span>
+            </div>
+            <button type="button" id="btn-guess-challenge-restart" class="btn btn-xs">↺ Restart</button>
+          </div>
+
+          <div class="guess-filter-row">
+            <select id="guess-source-select" class="opening-select guess-filter-select" aria-label="Game source pool">
+              <option value="all" selected>All Pools</option>
+              <option value="lichess">Lichess</option>
+              <option value="chesscom">Chess.com</option>
+              <option value="otb">FIDE / OTB</option>
+            </select>
+            <select id="guess-speed-select" class="opening-select guess-filter-select" aria-label="Game time control speed">
+              <option value="all" selected>All Speeds</option>
+              <option value="bullet">⚡ Bullet</option>
+              <option value="blitz">🔥 Blitz</option>
+              <option value="rapid">⏱ Rapid</option>
+              <option value="classical">🏛 Classical</option>
+            </select>
+            <label class="mini-pill-toggle guess-live-toggle" title="Fetch fresh random games from Lichess &amp; Chess.com when online">
+              <input type="checkbox" id="chk-guess-live" checked />
+              <span>🌐 Live</span>
+            </label>
+            <button type="button" id="btn-guess-skip" class="btn btn-xs" title="Load a different random game">🎲 New</button>
+          </div>
+          <button type="button" id="btn-guess-start" class="btn btn-primary guess-start-btn">▶ Start Guessing</button>
+          </div>
+
+          <div id="guess-stats-row" class="puzzle-stats-row">
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Avg Error</span>
+              <strong id="guess-stat-err">—</strong>
+            </div>
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Streak</span>
+              <strong id="guess-stat-streak">0</strong>
+            </div>
+            <div class="puzzle-stat-pill">
+              <span class="puzzle-stat-label">Played</span>
+              <strong id="guess-stat-played">0</strong>
+            </div>
+          </div>
+
+          <div id="guess-elo-status" class="guess-status-banner hidden" role="status" aria-live="polite"></div>
+
+          <!-- Clues & Hints Card -->
+          <div id="guess-elo-clues-card" class="guess-card guess-clues-card">
+            <div class="guess-clue-badges">
+              <span id="guess-clue-platform" class="guess-clue-pill platform-otb">—</span>
+              <span id="guess-clue-time" class="guess-clue-pill">—</span>
+              <span id="guess-clue-result" class="guess-clue-pill">—</span>
+              <span id="guess-clue-moves" class="guess-clue-pill">—</span>
+            </div>
+            <div id="guess-hints-row" class="guess-hints-row">
+              <button type="button" id="btn-guess-hint-opening" class="btn btn-xs" title="Reveal ECO code and opening name (-250 pts)">💡 Opening (−250)</button>
+              <button type="button" id="btn-guess-hint-bracket" class="btn btn-xs" title="Reveal one random player's ±200 Elo range (-500 pts)">💡 Elo Bracket (−500)</button>
+            </div>
+            <div id="guess-hints-box" class="guess-hints-box hidden"></div>
+          </div>
+
+          <!-- Dual Elo Input Card -->
+          <div id="guess-elo-input-card" class="guess-card guess-input-card">
+            <div class="guess-input-head">
+              <span class="guess-input-title">Guess Both Players' Elo</span>
+              <label class="guess-lock-toggle" title="Move White and Black sliders together">
+                <input type="checkbox" id="chk-guess-lock" />
+                <span>🔗 Lock together</span>
+              </label>
+            </div>
+
+            <div class="guess-player-row">
+              <div class="guess-player-label-row">
+                <span class="guess-player-name"><span class="color-swatch swatch-w"></span> White</span>
+                <input id="guess-white-num" type="number" class="code-input guess-elo-num" min="400" max="2850" step="25" value="1500" aria-label="White Elo guess" />
+              </div>
+              <input id="guess-white-slider" type="range" class="guess-elo-slider" min="400" max="2850" step="25" value="1500" aria-label="White Elo slider" />
+            </div>
+
+            <div class="guess-player-row">
+              <div class="guess-player-label-row">
+                <span class="guess-player-name"><span class="color-swatch swatch-b"></span> Black</span>
+                <input id="guess-black-num" type="number" class="code-input guess-elo-num" min="400" max="2850" step="25" value="1500" aria-label="Black Elo guess" />
+              </div>
+              <input id="guess-black-slider" type="range" class="guess-elo-slider" min="400" max="2850" step="25" value="1500" aria-label="Black Elo slider" />
+            </div>
+
+            <div class="guess-scale-ticks" aria-hidden="true">
+              <span>400</span>
+              <span>1000</span>
+              <span>1500</span>
+              <span>2000</span>
+              <span>2800</span>
+            </div>
+
+            <button type="button" id="btn-guess-submit" class="btn btn-primary guess-submit-btn">🎯 Submit Guess</button>
+          </div>
+
+          <!-- Post-Reveal Card -->
+          <div id="guess-elo-reveal-card" class="guess-card guess-reveal-card hidden">
+            <div class="guess-score-banner">
+              <div>
+                <div class="guess-score-label">Round Score</div>
+                <div id="guess-reveal-score" class="guess-score-value">0 / 5,000</div>
+              </div>
+              <div class="guess-score-right">
+                <span id="guess-reveal-grade" class="guess-grade-badge grade-solid">—</span>
+                <span id="guess-reveal-penalty" class="guess-penalty-note hidden"></span>
+              </div>
+            </div>
+
+            <div id="guess-reveal-white" class="guess-player-reveal"></div>
+            <div id="guess-reveal-black" class="guess-player-reveal"></div>
+
+            <div id="guess-reveal-meta" class="guess-reveal-meta"></div>
+
+            <div class="guess-reveal-actions">
+              <button type="button" id="btn-guess-next" class="btn btn-primary">⏭ Next Game</button>
+              <button type="button" id="btn-guess-review" class="btn" title="Open this game in Game Review">🔍 Review</button>
+              <button type="button" id="btn-guess-analyze" class="btn" title="Open this game in Analysis Board">📊 Analyze</button>
+            </div>
+          </div>
+
+          <!-- 5-Round Challenge Summary Card -->
+          <div id="guess-elo-summary-card" class="guess-card guess-summary-card hidden">
+            <div class="guess-summary-head">
+              <div>
+                <div class="guess-score-label">5-Round Challenge Complete</div>
+                <div id="guess-summary-total" class="guess-score-value">0 / 25,000</div>
+              </div>
+              <div class="guess-summary-meta">
+                <span id="guess-summary-best">Best: 0</span>
+                <span id="guess-summary-err">Avg Err: —</span>
+              </div>
+            </div>
+            <div id="guess-summary-list" class="guess-summary-list"></div>
+            <button type="button" id="btn-guess-challenge-again" class="btn btn-primary guess-submit-btn">🔄 Play New Challenge</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           BLINDFOLD PRACTICE MODE ONLY (5 Sub-Modes)
+           ================================================================ -->
+      <div id="blindfold-only-section" class="mode-section hidden">
+        <nav class="bf-submode-tabs" role="tablist" aria-label="Blindfold practice sub-modes">
+          <button type="button" class="bf-subtab-btn active" data-bf-submode="game" role="tab" aria-selected="true">Game</button>
+          <button type="button" class="bf-subtab-btn" data-bf-submode="tactics" role="tab" aria-selected="false">Tactics</button>
+          <button type="button" class="bf-subtab-btn" data-bf-submode="vision" role="tab" aria-selected="false">Vision</button>
+          <button type="button" class="bf-subtab-btn" data-bf-submode="recall" role="tab" aria-selected="false">Recall</button>
+          <button type="button" class="bf-subtab-btn" data-bf-submode="endgame" role="tab" aria-selected="false">Endgames</button>
+        </nav>
+
+        <div id="bf-stats-summary" class="puzzle-stats-row bf-stats-row"></div>
+
+        <button type="button" id="btn-bf-toggle-settings" class="btn btn-xs bf-settings-toggle">⚙ Blindfold Settings</button>
+        <div id="bf-settings-body" class="bf-settings-body hidden"></div>
+
+        <div id="bf-pane-game" class="bf-pane"></div>
+        <div id="bf-pane-tactics" class="bf-pane hidden"></div>
+        <div id="bf-pane-vision" class="bf-pane hidden"></div>
+        <div id="bf-pane-recall" class="bf-pane hidden"></div>
+        <div id="bf-pane-endgame" class="bf-pane hidden"></div>
+
+        <div id="bf-input-bar" class="bf-input-bar">
+          <div class="bf-input-row">
+            <input type="text" id="bf-san-input" class="code-input bf-san-input" placeholder="Move (e.g. Nf3, exd5, O-O, e2e4)" autocomplete="off" spellcheck="false" aria-label="Blindfold move input" />
+            <button type="button" id="btn-bf-submit-san" class="btn btn-primary btn-sm" title="Submit move (Enter)">Play</button>
+            <button type="button" id="btn-bf-voice" class="btn btn-sm" title="Speak move via microphone" aria-label="Voice move input">🎤</button>
+          </div>
+          <div class="bf-utility-row">
+            <button type="button" id="btn-bf-peek" class="btn btn-sm bf-peek-btn">👁 Peek</button>
+            <button type="button" id="btn-bf-repeat" class="btn btn-sm" title="Repeat last spoken move or position">🔊 Repeat</button>
+          </div>
+          <div id="bf-input-feedback" class="bf-input-feedback hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="bf-gameover-card" class="bf-gameover-card hidden"></div>
+
+        <div id="bf-movelog-wrap" class="bf-movelog-wrap">
+          <div class="bf-label" style="margin-bottom:4px;">Move Log</div>
+          <div id="bf-movelog-body" class="bf-movelog-body"></div>
+        </div>
+      </div>
+
+      <!-- Shared Move List Area (Adapts controls to active mode) -->
+      <div id="moves-pane" class="moves-body">
+        <div id="move-list" class="move-list-wrap" aria-live="polite"></div>
+
+        <!-- Step Navigation Bar: ONLY shown in Analyze, Review & Guess the Elo Modes -->
+        <div id="analyze-nav-bar" class="nav-bar">
+          <button type="button" id="btn-first" class="btn" title="First move (Home)">⏮</button>
+          <button type="button" id="btn-prev" class="btn" title="Previous move (←)">◀</button>
+          <button type="button" id="btn-guess-autoplay" class="btn hidden" title="Play / Pause Autoplay (Space)">▶ Auto</button>
+          <button type="button" id="btn-next" class="btn" title="Next move (→)">▶</button>
+          <button type="button" id="btn-last" class="btn" title="Latest move (End)">⏭</button>
+        </div>
+
+        <!-- Bottom Action Buttons (Clear Arrows button is Analyze-only) -->
+        <div id="board-actions-bar" class="action-bar-compact">
+          <button type="button" id="btn-flip" class="btn" title="Flip board orientation (F)">⇅ Flip</button>
+          <button type="button" id="btn-undo" class="btn" title="Take back move (Ctrl+Z)">↩ Undo</button>
+          <button type="button" id="btn-reset" class="btn" title="Reset position">⟳ Reset</button>
+          <button type="button" id="btn-touch-draw" class="btn touch-draw-btn" title="Draw arrows with finger or Apple Pencil" aria-pressed="false">✏️ Draw</button>
+          <button type="button" id="btn-clear-arrows" class="btn" title="Clear tactical arrows">✕ Arrows</button>
+          <button type="button" id="btn-review-this-game" class="btn btn-primary hidden" title="Open in Game Review">🔍 Review</button>
+        </div>
+      </div>
+
+      <!-- Opening Explorer (Lichess Masters & Online API): ONLY reachable in Analyze Mode -->
+      <div id="explorer-pane" class="explorer-body hidden"></div>
+
+      <!-- FEN / PGN Analytic Inspector: ONLY reachable in Analyze Mode -->
+      <div id="fen-pane" class="fen-body hidden">
+        <div id="io-feedback" class="feedback-msg"></div>
+
+        <div class="field-group">
+          <label class="field-label" for="fen-input">FEN Position</label>
+          <input id="fen-input" type="text" class="code-input" spellcheck="false" />
+          <div class="btn-row">
+            <button type="button" id="btn-load-fen" class="btn btn-primary">Load FEN</button>
+            <button type="button" id="btn-copy-fen" class="btn">Copy FEN</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="pgn-input">PGN Moves</label>
+          <textarea id="pgn-input" class="code-textarea" spellcheck="false" placeholder="Paste PGN game or variation here..."></textarea>
+          <div class="btn-row">
+            <button type="button" id="btn-load-pgn" class="btn btn-primary">Load PGN</button>
+            <button type="button" id="btn-copy-pgn" class="btn">Copy PGN</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ======================================================================
+       USER MANUAL / HOW IT WORKS OVERLAY PAGE
+       ====================================================================== -->
+  <div id="manual-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="manual-title">
+    <div id="manual-backdrop" class="manual-backdrop"></div>
+    <div class="manual-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">📘</span>
+          <div>
+            <h2 id="manual-title" class="manual-heading">Chess Training Studio — User Manual</h2>
+            <p class="manual-subtitle">How the modes, Stockfish engine, opening database, and player-cloning traits work</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-manual" class="btn">← Back to Board</button>
+      </header>
+
+      <div class="manual-layout">
+        <nav class="manual-nav" aria-label="Manual sections">
+          <button type="button" class="manual-nav-btn active" data-manual-sec="overview">1. Modes &amp; Overview</button>
+          <button type="button" class="manual-nav-btn" data-manual-sec="cloning">2. How Player Cloning Works</button>
+          <button type="button" class="manual-nav-btn" data-manual-sec="traits">3. The 14 Style Factors</button>
+          <button type="button" class="manual-nav-btn" data-manual-sec="controls">4. Board &amp; Shortcuts</button>
+        </nav>
+
+        <div class="manual-content">
+          <!-- Section 1: Overview & Modes -->
+          <section id="manual-sec-overview" class="manual-section active" data-i18n-html="manual-sec-overview">
+            <h3>Ten Dedicated Training &amp; Play Modes</h3>
+            <p>Open the <strong>Left Menu</strong> (<kbd>☰</kbd> or press <kbd>M</kbd>) to switch between modes. Each mode keeps the screen clean by showing only its own tools:</p>
+
+            <div class="manual-cards">
+              <div class="manual-card">
+                <h4>📊 1. Analysis Board (MultiPV &amp; SF 17.1 NNUE)</h4>
+                <p>Free-play study board powered by local <strong>Stockfish 17.1 Lite NNUE</strong> (WebAssembly) with speed controls:</p>
+                <ul>
+                  <li><strong>Multiple Line Evaluation (MultiPV):</strong> Choose <strong>1, 2, 3, or 5 Lines</strong> in the engine box to see top candidate continuations side-by-side. Hover any line to preview its move arrow, or click a line to play its first move.</li>
+                  <li><strong>Stockfish 17.1 Lite NNUE:</strong> Modern neural-network evaluation runs locally in your browser across Analysis, Game Review, Stockfish Bots, Custom Bots, and Player Insights (requires HTTP/HTTPS such as <code>localhost</code>).</li>
+                  <li><strong>Depth &amp; Cloud Eval Controls:</strong> Pick <strong>Depth 14 (Fast)</strong>, <strong>18 (Std)</strong>, <strong>22 (Deep)</strong>, <strong>26 (Ultra)</strong>, or <strong>&infin; (Infinite)</strong>, backed by a 64&nbsp;MB hash table and <code>requestAnimationFrame</code> UI throttling. Enable <strong>Cloud</strong> (on by default) to fetch instant <strong>Depth 35–50+</strong> evaluations from Lichess Cloud Eval on cached positions, automatically stopping local search to save CPU.</li>
+                  <li><strong>Live Evaluation Bar &amp; Best-Move Arrow:</strong> Converts centipawns and forced mates (<code>M2</code>, <code>1-0</code>) via Lichess’s win-probability sigmoid curve, with a cyan best-move arrow and <strong>FEN / PGN Inspector</strong>.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🧩 2. Puzzle Mode (Endless, Rush &amp; Survival)</h4>
+                <p>Sharpen your tactical vision with an endless shuffled puzzle queue and rating/streak tracking:</p>
+                <ul>
+                  <li><strong>Endless Mode:</strong> Choose <strong>Easy</strong>, <strong>Medium</strong>, <strong>Hard</strong>, <strong>Master</strong>, or <strong>Adaptive</strong> (matches your puzzle rating) and filter by <strong>Theme</strong> or <strong>Missed Puzzles</strong>.</li>
+                  <li><strong>Rush (3m) &amp; Survival (3 Lives):</strong> Solve as many ramping-difficulty puzzles as you can before time or lives run out, with saved best scores.</li>
+                  <li><strong>Helpers:</strong> Toggle <strong>Auto Next Puzzle</strong>, get progressive <strong>Hints</strong> (piece highlight → arrow), or step through <strong>Show Solution</strong>. You can also bulk-import Lichess puzzles using <code>scripts/import_lichess_puzzles.py</code>.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>📚 3. Course Mode</h4>
+                <p>Study interactive chess courses, PGN books, and Lichess studies right on the board:</p>
+                <ul>
+                  <li><strong>Read &amp; Drill:</strong> Browse annotated chapters and variations, or switch to <strong>Drill</strong> mode to practice recalling the course lines from either side.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🔎 4. Player Insights</h4>
+                <p>Scan games from <strong>Lichess</strong>, <strong>Chess.com</strong>, or <strong>PGN</strong> across custom time ranges to uncover habits and recurring errors:</p>
+                <ul>
+                  <li><strong>Strengths &amp; Mistakes:</strong> Highlights opening performance, recurring tactical misses, and phase weaknesses.</li>
+                  <li><strong>Batch Stockfish Accuracy &amp; Blunder Drills:</strong> Run Stockfish across your games to compute accuracy and turn your real blunders into practice puzzles.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🔍 5. Game Review</h4>
+                <p>Analyze any finished or imported game move-by-move with Stockfish MultiPV:</p>
+                <ul>
+                  <li><strong>Accuracy &amp; Move Classifications:</strong> Grades moves from <em>Brilliant / Great / Best</em> down to <em>Inaccuracy / Mistake / Miss / Blunder</em> with an interactive evaluation graph and coach commentary.</li>
+                  <li><strong>Retry Mistakes:</strong> Jump straight to your mistakes with <strong>Next Mistake</strong> and replay them on the board to find the better move.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🤖 6. Play vs Stockfish (Levels 1–8 + 3,865 Openings)</h4>
+                <p>Practice against calibrated Stockfish strength tiers without analytic spoilers:</p>
+                <ul>
+                  <li><strong>Levels 1–8:</strong> Scales internal Stockfish <code>Skill Level (0–20)</code>, search depth (<code>1–18</code>), and move time from <strong>Level 1 (~800 Elo)</strong> up to <strong>Level 8 (~3000 Elo)</strong>.</li>
+                  <li><strong>3,865 ECO Openings Ranked by Online Popularity:</strong> Built from Lichess’s CC0 opening catalog and ranked by real move frequency across <strong>200,000 rated Lichess online games</strong>. The percentage (e.g. <code>• 37%</code>) shows how often players in that opening reach that variation online.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🧠 7. Play vs Maia (Human-Like Neural AI)</h4>
+                <p>Play against <strong>Maia</strong> (1100–2100 Elo), a neural network trained on millions of human games to play natural, human-like moves and mistakes rather than engine-style tactics.</p>
+              </div>
+
+              <div class="manual-card">
+                <h4>🧬 8. Friend / Custom Bot Creator</h4>
+                <p>Create a bot that mimics a real person—your friend, yourself, or a famous Grandmaster—by importing their games from <strong>Lichess</strong>, <strong>Chess.com</strong>, or a <strong>.PGN file</strong>, or design a custom personality with 14 live sliders powered by <strong>Stockfish 17.1 Lite NNUE</strong>.</p>
+              </div>
+
+              <div class="manual-card">
+                <h4>🎯 9. Guess the Elo</h4>
+                <p>Inspect a randomly assigned real game from <strong>Lichess</strong>, <strong>Chess.com</strong>, or <strong>FIDE / OTB</strong> and guess both White’s and Black’s Elo ratings:</p>
+                <ul>
+                  <li><strong>Endless &amp; 5-Round Challenge:</strong> Play casually with streak/error tracking or chase your best GeoGuessr-style score out of <code>25,000</code>.</li>
+                  <li><strong>Zero Spoilers &amp; Optional Hints:</strong> Player names, ratings, eval bar, and opening tags stay hidden until reveal. Use optional <strong>Opening (−250)</strong> or <strong>Elo Bracket (−500)</strong> hints when stuck.</li>
+                  <li><strong>Post-Reveal Learning:</strong> Open any revealed game directly in <strong>Game Review</strong> (with true ratings pre-filled) or the <strong>Analysis Board</strong>.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>👁️ 10. Blindfold Practice (5 Training Sub-Modes)</h4>
+                <p>Build visualization, board memory, and mental calculation across five dedicated sub-modes with persistent stats and badges:</p>
+                <ul>
+                  <li><strong>Game vs Bot:</strong> Play blindfolded against <strong>Stockfish (Lv.1–8)</strong>, <strong>Maia (1100–2100)</strong>, or saved <strong>Custom Bots</strong> from Standard, Opening Book, or Custom FEN starts, with post-game handoff to <strong>Game Review</strong> or <strong>Analysis Board</strong>.</li>
+                  <li><strong>Blindfold Tactics:</strong> Solve puzzles from the 1,000-puzzle bank using <strong>Flash</strong> (timed memorize &amp; hide), <strong>Frozen</strong> (calculate multi-move lines from the initial board), or <strong>Piece List</strong> (low-piece coordinate list + TTS).</li>
+                  <li><strong>Board Vision Drills:</strong> Practice <strong>Square Color</strong>, <strong>Coordinate Click</strong>, <strong>Same Diagonal / Line</strong>, <strong>Knight Path</strong> (scored against BFS optimal length), and <strong>1-Move Piece Reach</strong> in <strong>60s Sprint</strong> or <strong>Endless Streak</strong> pacing from White, Black, or Random perspective.</li>
+                  <li><strong>Position Recall / Memory:</strong> Study realistic positions across 4 piece-count tiers (<code>4–7</code>, <code>8–14</code>, <code>15–22</code>, <code>23–32</code>), then test with <strong>Full Board Reconstruction</strong> (piece palette + F1 accuracy &amp; visual diff) or a <strong>5-Question Rapid Quiz</strong>.</li>
+                  <li><strong>Endgame Drills:</strong> Master 12 curated drills across 3 tiers (<strong>Basic Mates</strong>, <strong>Pawn Endgames</strong>, and <strong>Practical Endgames</strong> like Lucena &amp; Philidor Draw Hold) against Stockfish with completion (<code>✓</code>) and 0-peek clean (<code>★</code>) badges.</li>
+                  <li><strong>Graduated Visibility, Anti-Leak &amp; Audio:</strong> Switch between <strong>Empty</strong>, <strong>Fade</strong> (hide all after Move N or fade each piece after moving), <strong>Dots</strong> (color-only silhouettes), and <strong>Notation</strong> (console stage). Includes configurable <strong>Peek Budget</strong> (2.5s flash), anti-leak blind clicking, optional <strong>Strict 3-Strikes</strong>, <strong>Move Log</strong> visibility (Full / Last Only / Hidden), <strong>SAN/UCI input</strong>, Web Speech <strong>TTS</strong> announcements, and optional <strong>Voice Mic</strong> input.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: How Player Cloning Works -->
+          <section id="manual-sec-cloning" class="manual-section" data-i18n-html="manual-sec-cloning">
+            <h3>How Player Cloning Works (No GPU Required)</h3>
+            <p>When you import a player’s games, the app builds their bot in seconds right inside your browser using a <strong>two-phase decision engine</strong>:</p>
+
+            <div class="manual-cards">
+              <div class="manual-card">
+                <h4>📖 Phase 1: Filters, Clock Data &amp; Personal Opening Book (Moves 1–13)</h4>
+                <ul>
+                  <li><strong>Time Format &amp; Sample Size:</strong> Choose <strong>All Formats</strong>, <strong>Bullet</strong>, <strong>Blitz</strong>, <strong>Rapid</strong>, <strong>Classical</strong>, or <strong>Rapid &amp; Classical</strong>, and scan <strong>120</strong>, <strong>300</strong>, or <strong>1,000 games</strong> (saving up to 650 top opening positions).</li>
+                  <li><strong>Abandoned-Game Filter:</strong> Games aborted or abandoned in under 5 full moves (10 plies) without checkmate—or marked <code>Unterminated</code>—are automatically excluded so they don’t skew castling, trade, or opening stats.</li>
+                  <li><strong>Per-Move Think Time (<code>[%clk]</code>):</strong> Reads Lichess and Chess.com clock annotations (<code>prevClock − currentClock + increment</code>) to measure each player’s opening vs. middlegame pace and per-move book timing.</li>
+                  <li><strong>Transposition-Aware Position Tree:</strong> Indexes opening moves by board state (<code>pieces + turn + castling</code>) and samples moves by real frequency (<code>count^1.15</code>), showing a live badge like <code>📖 Alex's book (Bc4, played 14×)</code>.</li>
+                  <li><strong>Preferred Openings &amp; Targeted Game Import:</strong> Use <strong>📖 Preferred Openings</strong> (when building or editing any bot via <strong>📖 Openings</strong>) to set the bot’s preferred <strong>White opening</strong>, what White plays against <strong>8 Black defenses</strong> (Sicilian, French, Caro-Kann, <code>1…e5</code>, Scandinavian, Pirc, <code>1.d4 d5</code>, <code>1.d4 Nf6</code>), and its <strong>Black defenses</strong> vs <code>1.e4</code> / <code>1.d4</code>. During online/PGN import, the importer automatically scans <code>2.5×–3×</code> more games and prioritizes games matching your selected openings (~80% preferred-line quota) so its personal opening book learns deeper variations. During play, book moves matching your preferences get a <strong>6.5× frequency boost</strong> (or <strong>100% Strict</strong> lock), plus a <strong>+42 cp early-opening Stockfish bonus</strong> when out of book.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>🧠 Phase 2: Style-Biased Stockfish MultiPV &amp; Critical-Position Pacing</h4>
+                <p>Once out of book, Stockfish evaluates the top 3–5 candidate moves simultaneously using <strong>MultiPV</strong>:</p>
+                <div class="manual-formula">
+                  Move Weight = exp( ( −EvalLoss + StyleBonus ) / σ<sub>Elo</sub> )
+                </div>
+                <ul>
+                  <li><strong>StyleBonus (capped to ±48 cp):</strong> Rewards candidates matching the player’s 14 style traits while preventing absurd queen/rook hangs.</li>
+                  <li><strong>Human Pace &amp; Critical Position Slowdown:</strong> When <strong>Human Pace</strong> is enabled, the bot plays routine/book moves briskly and slows down naturally (<code>1.4s–3.2s</code>) on <strong>Critical Positions</strong> detected from 4 signals: <em>Only Move / Cliff Edge (&ge;120 cp gap)</em>, <em>Sudden Eval Swing (&ge;85 cp)</em>, <em>Defending Check</em>, or <em>Tough Tactical Choice (&le;22 cp gap with captures)</em>.</li>
+                  <li><strong>Think Speed:</strong> Choose <strong>⚡ Fast</strong> (MultiPV 3), <strong>⚖ Balanced</strong> (MultiPV 4), or <strong>🧠 Deep</strong> (MultiPV 5) with Stockfish 17.1 Lite NNUE. Turn off <strong>Human Pace</strong> for immediate replies.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: All 8 Style Factors Explained -->
+          <section id="manual-sec-traits" class="manual-section" data-i18n-html="manual-sec-traits">
+            <h3>The 14 Quantified Style Factors (Sequenced by Impact)</h3>
+            <p>Every imported player is automatically scored on 14 traits, ordered from highest to lowest impact on move selection (and you can fine-tune any slider live):</p>
+
+            <div class="manual-trait-grid">
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>1. Rating (800–2600 Elo)</strong><span>Accuracy σ</span></div>
+                <p><strong>Measured from:</strong> Average <code>WhiteElo</code> / <code>BlackElo</code> in PGN headers.<br />
+                <strong>Effect:</strong> Controls centipawn tolerance <code>σ</code> (~105 cp at 800 Elo down to ~17 cp at 2400+ Elo) and search budget.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>2. Volatility (15–95%)</strong><span>Steady ↔ Wild</span></div>
+                <p><strong>Measured from:</strong> Short decisive games (&le;25 moves), bullet/blitz ratio, and unequal material exchanges.<br />
+                <strong>Effect:</strong> Low volatility plays at a steady rating every turn; high volatility plays sharper on ~85% of turns with occasional human slip spikes.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>3. Endgame Skill (15–95%)</strong><span>Phase Strength</span></div>
+                <p><strong>Measured from:</strong> Win/loss conversion rate in queenless and 30+ move endgames.<br />
+                <strong>Effect:</strong> Independently tightens or loosens centipawn accuracy <code>σ</code> once queens leave the board.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>4. Fighting Spirit (15–95%)</strong><span>Eval-Aware</span></div>
+                <p><strong>Measured from:</strong> Long comeback wins vs. quick resignations/losses.<br />
+                <strong>Effect:</strong> Simplifies cleanly when winning (<code>&gt;+1.5</code>), but avoids trades and hunts for checks/chaos when losing (<code>&lt;-1.5</code>).</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>5. Piece Trades (15–95%)</strong><span>Simplification</span></div>
+                <p><strong>Measured from:</strong> Rate of equal-value piece exchanges (<code>N×N, B×B, R×R, Q×Q</code>) and how often queens leave the board by move 24.<br />
+                <strong>Effect:</strong> High values eagerly trade pieces and queens into endgames; low values keep tension and queens on the board.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>6. Aggression (15–95%)</strong><span>Attacking Drive</span></div>
+                <p><strong>Measured from:</strong> Frequency of checks delivered, captures, and non-king moves entering the opponent’s half of the board.<br />
+                <strong>Effect:</strong> High values favor checks, captures, and forward attacks; low values favor quiet positional/prophylactic moves.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>7. Sharpness (15–95%)</strong><span>Chaos &amp; Pawn Storms</span></div>
+                <p><strong>Measured from:</strong> Wing pawn pushes (<code>a, b, g, h</code> files), early queen sorties before move 10, opposite-side castling rate, and gambit openings (in <code>1.d4</code>, only the <strong>Benko Gambit</strong> and <strong>Budapest Gambit</strong> count as gambits).<br />
+                <strong>Effect:</strong> High values push flank pawns toward the enemy king, castle opposite sides, and welcome asymmetric imbalances; gambit openings get an extra sharpness boost.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>8. Contempt (15–95%)</strong><span>Draw Avoidance</span></div>
+                <p><strong>Measured from:</strong> Overall draw rate and aggression.<br />
+                <strong>Effect:</strong> Sets Stockfish’s native UCI <code>Contempt (-33..+42)</code> and steers away from sterile <code>0.00</code> exchanges.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>9. Bishop Preference (15–95%)</strong><span>Knights ↔ Bishops</span></div>
+                <p><strong>Measured from:</strong> Ratio of <code>N×B</code> vs. <code>B×N</code> trades and surviving minor pieces.<br />
+                <strong>Effect:</strong> Above <code>55%</code> preserves the bishop pair and avoids <code>B×N</code>; below <code>45%</code> favors keeping knights and trading off bishops.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>10. Early Castling (15–95%)</strong><span>King Safety Timing</span></div>
+                <p><strong>Measured from:</strong> Average move number when castling and overall castling percentage.<br />
+                <strong>Effect:</strong> High values prioritize castling immediately once legal; low values delay castling to launch central/wing operations first.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>11. Sacrifice / Gambit (15–95%)</strong><span>Sound Sacs</span></div>
+                <p><strong>Measured from:</strong> Voluntary material drops onto enemy-attacked squares that aren’t immediately recaptured (in non-collapsing games), plus gambit openings (in <code>1.d4</code>, only the <strong>Benko Gambit</strong> and <strong>Budapest Gambit</strong> count as gambits).<br />
+                <strong>Effect:</strong> When above <code>50%</code>, rewards sound sacrifices (<code>evalLoss &le; 45 cp</code>) in Stockfish MultiPV without causing blunders, with an extra bonus in gambit openings.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>12. Endgame King (15–95%)</strong><span>Centralization</span></div>
+                <p><strong>Measured from:</strong> How often the player marches their king toward the center once queens are traded off.<br />
+                <strong>Effect:</strong> In queenless positions, high values actively centralize the king to fight for endgame pawns.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>13. Pawn Discipline (15–95%)</strong><span>Structure</span></div>
+                <p><strong>Measured from:</strong> How often the player creates doubled or isolated pawns.<br />
+                <strong>Effect:</strong> High values penalize moves that fracture their pawn structure; low values accept structural flaws for activity.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>14. Prophylaxis (15–95%)</strong><span>Preventive Play</span></div>
+                <p><strong>Measured from:</strong> Quiet preventive moves like <code>h3, a3, Kh1, Re1, Rd1</code>.<br />
+                <strong>Effect:</strong> Rewards calm preparatory/prophylactic moves before launching an attack.</p>
+              </div>
+
+              <div class="manual-trait-item">
+                <div class="trait-head"><strong>🗺 Piece-Square Heatmap</strong><span>64-Sq Affinity</span></div>
+                <p><strong>Measured from:</strong> Every Knight, Bishop, Rook, and Queen destination square across all imported games (mirrored so Rank 1 is always the bot’s back rank).<br />
+                <strong>Effect:</strong> Shown automatically after creating a bot (or via <strong>🗺 Heatmap</strong>) and gives a gentle <code>+0..+14 cp</code> tie-breaker to favorite squares.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 4: Controls & Shortcuts -->
+          <section id="manual-sec-controls" class="manual-section" data-i18n-html="manual-sec-controls">
+            <h3>Board Annotations &amp; Keyboard Shortcuts</h3>
+            <div class="manual-cards">
+              <div class="manual-card">
+                <h4>🎯 Interactive Board &amp; Tactical Arrows</h4>
+                <ul>
+                  <li><strong>Move Pieces:</strong> Click a piece then click a highlighted target square, or drag-and-drop smoothly.</li>
+                  <li><strong>Tactical Arrows:</strong> Right-click and drag between squares (knight jumps automatically draw L-shaped arrows).</li>
+                  <li><strong>Square Highlights:</strong> Right-click a single square to toggle a highlight.</li>
+                  <li><strong>4 Annotation Colors:</strong> Default = <strong>Green</strong> &bull; Hold <kbd>Shift</kbd> = <strong>Red</strong> &bull; Hold <kbd>Alt</kbd> = <strong>Blue</strong> &bull; Hold <kbd>Ctrl</kbd> = <strong>Gold</strong>. Left-clicking the board clears temporary drawings.</li>
+                  <li><strong>Analysis MultiPV Lines:</strong> Hover any line in Analysis Mode to preview its move arrow on the board; click a line to play its first move.</li>
+                </ul>
+              </div>
+
+              <div class="manual-card">
+                <h4>⌨ Keyboard Shortcuts</h4>
+                <ul>
+                  <li><kbd>M</kbd> — Open or close the Left Menu</li>
+                  <li><kbd>?</kbd> — Open or close this User Manual</li>
+                  <li><kbd>F</kbd> — Flip chessboard orientation (White / Black at bottom)</li>
+                  <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> — Undo move (in Bot modes, automatically takes back both the bot’s reply and your move)</li>
+                  <li><kbd>←</kbd> / <kbd>→</kbd> — Step backward / forward through moves (Analysis Board)</li>
+                  <li><kbd>H</kbd> — Show Hint (Puzzle Mode)</li>
+                  <li><kbd>S</kbd> — Step through Solution (Puzzle Mode)</li>
+                  <li><kbd>R</kbd> — Retry current puzzle / restart run (Puzzle Mode)</li>
+                  <li><kbd>N</kbd> / <kbd>Space</kbd> — Load Next Puzzle (Puzzle Mode)</li>
+                  <li><kbd>Space</kbd> / <kbd>Enter</kbd> — Play/Pause autoplay &amp; Submit/Next (Guess the Elo Mode)</li>
+                  <li><kbd>L</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> — Light / Dark (Blindfold Vision: Square Color)</li>
+                  <li><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> — Diagonal / File-Rank / Neither (Blindfold Vision: Line)</li>
+                  <li><kbd>Y</kbd> / <kbd>N</kbd> or <kbd>←</kbd> / <kbd>→</kbd> — Yes / No (Blindfold Vision: 1-Move Reach)</li>
+                  <li><kbd>Enter</kbd> — Submit SAN/UCI move or Knight Path square (Blindfold Practice)</li>
+                  <li><kbd>Home</kbd> / <kbd>End</kbd> — Jump to start or latest move (Analysis / Review / Guess the Elo)</li>
+                  <li><kbd>Esc</kbd> — Close open modal/drawer or cancel pawn promotion</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SETTINGS PAGE OVERLAY
+       ====================================================================== -->
+  <div id="settings-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div id="settings-backdrop" class="manual-backdrop"></div>
+    <div class="manual-window settings-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">⚙️</span>
+          <div>
+            <h2 id="settings-title" class="manual-heading">Settings &amp; Preferences</h2>
+            <p class="manual-subtitle">Customize board appearance, audio, gameplay, and Stockfish analysis</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-settings" class="btn">← Back to Board</button>
+      </header>
+
+      <div class="manual-layout">
+        <nav class="manual-nav" aria-label="Settings sections">
+          <button type="button" class="manual-nav-btn active" data-settings-sec="board">1. Board &amp; Display</button>
+          <button type="button" class="manual-nav-btn" data-settings-sec="gameplay">2. Audio &amp; Gameplay</button>
+          <button type="button" class="manual-nav-btn" data-settings-sec="engine">3. Engine &amp; Analysis</button>
+          <button type="button" class="manual-nav-btn" data-settings-sec="shortcuts">4. Shortcuts</button>
+        </nav>
+
+        <div class="manual-content">
+          <!-- Section 1: Board & Display -->
+          <section id="settings-sec-board" class="manual-section active">
+            <h3>Board Appearance</h3>
+            <p>Choose your preferred board palette. Changes apply immediately and are saved automatically.</p>
+
+            <div class="theme-grid settings-theme-grid" aria-label="Board theme">
+              <button type="button" class="theme-card active" data-theme="wood" title="Wood theme">
+                <span class="theme-swatch-pair">
+                  <span style="background:#f0d9b5"></span><span style="background:#b58863"></span>
+                  <span style="background:#b58863"></span><span style="background:#f0d9b5"></span>
+                </span>
+                <span>Classic Wood</span>
+              </button>
+              <button type="button" class="theme-card" data-theme="green" title="Tournament theme">
+                <span class="theme-swatch-pair">
+                  <span style="background:#eeeed2"></span><span style="background:#769656"></span>
+                  <span style="background:#769656"></span><span style="background:#eeeed2"></span>
+                </span>
+                <span>Tournament Green</span>
+              </button>
+              <button type="button" class="theme-card" data-theme="ocean" title="Ocean theme">
+                <span class="theme-swatch-pair">
+                  <span style="background:#dee3e6"></span><span style="background:#6f8796"></span>
+                  <span style="background:#6f8796"></span><span style="background:#dee3e6"></span>
+                </span>
+                <span>Ocean Slate</span>
+              </button>
+              <button type="button" class="theme-card" data-theme="walnut" title="Walnut theme">
+                <span class="theme-swatch-pair">
+                  <span style="background:#d9c6ad"></span><span style="background:#725238"></span>
+                  <span style="background:#725238"></span><span style="background:#d9c6ad"></span>
+                </span>
+                <span>Dark Walnut</span>
+              </button>
+            </div>
+
+            <h3 class="settings-subheading">Display Options</h3>
+            <div class="toggle-list">
+              <label class="toggle-row" for="set-coords">
+                <span>Show Board Coordinates (a–h, 1–8)</span>
+                <input type="checkbox" id="set-coords" checked />
+              </label>
+              <label class="toggle-row" for="set-hints">
+                <span>Show Legal Move Hints</span>
+                <input type="checkbox" id="set-hints" checked />
+              </label>
+              <label class="toggle-row" for="set-eval-bar">
+                <span>Show Evaluation Bar</span>
+                <input type="checkbox" id="set-eval-bar" checked />
+              </label>
+              <label class="toggle-row" for="set-best-arrow">
+                <span>Show Best Move Arrow</span>
+                <input type="checkbox" id="set-best-arrow" checked />
+              </label>
+              <label class="toggle-row" for="set-touch-draw">
+                <span>Touch / Pencil Arrow Drawing</span>
+                <input type="checkbox" id="set-touch-draw" />
+              </label>
+            </div>
+
+            <div class="settings-action-row">
+              <button type="button" id="btn-set-flip" class="btn">⇅ Flip Board Orientation (<kbd>F</kbd>)</button>
+              <button type="button" id="btn-set-clear-arrows" class="btn">✕ Clear Arrows</button>
+              <button type="button" id="btn-set-review-game" class="btn">🔍 Review Current Game</button>
+            </div>
+
+            <h3 class="settings-subheading">Device Interface</h3>
+            <p>Automatically adapts for iPhone and iPad, or choose a specific layout manually.</p>
+            <div class="field-group">
+              <label class="field-label" for="set-ui-layout">Interface Layout</label>
+              <select id="set-ui-layout" class="opening-select">
+                <option value="auto">Auto-Detect (Recommended)</option>
+                <option value="ipad">iPad Studio UI</option>
+                <option value="iphone">iPhone Mobile UI</option>
+                <option value="desktop">Desktop Classic</option>
+              </select>
+            </div>
+
+            <h3 class="settings-subheading">Language</h3>
+            <p>Choose your preferred interface language. English is the default.</p>
+            <div class="field-group">
+              <label class="field-label" for="set-language">Interface Language</label>
+              <select id="set-language" class="opening-select" data-no-i18n>
+                <option value="en">English (Default)</option>
+                <option value="zh">繁體中文 (Traditional Chinese)</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Section 2: Audio & Gameplay -->
+          <section id="settings-sec-gameplay" class="manual-section">
+            <h3>Audio &amp; Gameplay</h3>
+            <p>Control move sounds, puzzle flow, and bot timing behavior.</p>
+
+            <div class="toggle-list">
+              <label class="toggle-row" for="set-sound">
+                <span>Sound Effects (moves, captures, checks)</span>
+                <input type="checkbox" id="set-sound" checked />
+              </label>
+              <label class="toggle-row" for="set-puzzle-auto-next">
+                <span>Auto-Advance to Next Puzzle After Solve</span>
+                <input type="checkbox" id="set-puzzle-auto-next" checked />
+              </label>
+              <label class="toggle-row" for="set-human-pacing">
+                <span>Human-Like Bot Thinking Pacing</span>
+                <input type="checkbox" id="set-human-pacing" checked />
+              </label>
+            </div>
+
+            <div class="field-group" style="margin-top:0.75rem;">
+              <label class="field-label" for="set-custom-speed">Custom Bot Think Speed</label>
+              <select id="set-custom-speed" class="opening-select">
+                <option value="fast">⚡ Fast (~0.3s)</option>
+                <option value="balanced">⚖ Balanced (~0.6s)</option>
+                <option value="deep">🧠 Deep (~1.5s)</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Section 3: Engine & Analysis -->
+          <section id="settings-sec-engine" class="manual-section">
+            <h3>Engine &amp; Analysis</h3>
+            <p>Configure Stockfish 17.1 NNUE depth, MultiPV lines, and cloud evaluation.</p>
+
+            <div class="settings-form-grid">
+              <div class="field-group">
+                <label class="field-label" for="set-analysis-multipv">Analysis Lines (MultiPV)</label>
+                <select id="set-analysis-multipv" class="opening-select">
+                  <option value="1">1 Line (Fastest)</option>
+                  <option value="2">2 Lines</option>
+                  <option value="3">3 Lines (Default)</option>
+                  <option value="5">5 Lines</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-analysis-depth">Analysis Depth</label>
+                <select id="set-analysis-depth" class="opening-select">
+                  <option value="14">Depth 14 (Quick)</option>
+                  <option value="18">Depth 18 (Standard)</option>
+                  <option value="22">Depth 22 (Deep)</option>
+                  <option value="26">Depth 26 (Very Deep)</option>
+                  <option value="0">Infinite (∞)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-hash-size">Engine Hash Memory</label>
+                <select id="set-hash-size" class="opening-select">
+                  <option value="32">32 MB</option>
+                  <option value="64">64 MB (Default)</option>
+                  <option value="128">128 MB</option>
+                  <option value="256">256 MB</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-study-depth">Study Mode Depth</label>
+                <select id="set-study-depth" class="opening-select">
+                  <option value="10">Depth 10 (Instant)</option>
+                  <option value="12">Depth 12 (Fast)</option>
+                  <option value="14">Depth 14 (Balanced)</option>
+                  <option value="18">Depth 18 (Standard)</option>
+                  <option value="22">Depth 22 (Deep)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-study-time">Study Mode Time Limit</label>
+                <select id="set-study-time" class="opening-select">
+                  <option value="1000">1 second</option>
+                  <option value="2500">2.5 seconds</option>
+                  <option value="5000">5 seconds</option>
+                  <option value="0">No limit</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-list" style="margin-top: 0.75rem;">
+              <label class="toggle-row" for="set-cloud-eval">
+                <span>Use Lichess Cloud Eval When Available</span>
+                <input type="checkbox" id="set-cloud-eval" checked />
+              </label>
+              <label class="toggle-row" for="set-study-engine">
+                <span>Enable Live Engine in Study Mode</span>
+                <input type="checkbox" id="set-study-engine" />
+              </label>
+            </div>
+          </section>
+
+          <!-- Section 4: Shortcuts -->
+          <section id="settings-sec-shortcuts" class="manual-section">
+            <h3>Keyboard Shortcuts</h3>
+            <p>Quickly navigate modes, board orientation, and analysis history.</p>
+
+            <div class="shortcuts-box">
+              <div class="shortcut-line"><span>Open / Close Menu</span><kbd>M</kbd></div>
+              <div class="shortcut-line"><span>Open / Close Settings</span><kbd>,</kbd></div>
+              <div class="shortcut-line"><span>Open / Close Manual</span><kbd>?</kbd></div>
+              <div class="shortcut-line"><span>Flip Chessboard</span><kbd>F</kbd></div>
+              <div class="shortcut-line"><span>Undo Move</span><span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span></div>
+              <div class="shortcut-line"><span>Step Back / Forward</span><span><kbd>←</kbd> / <kbd>→</kbd></span></div>
+              <div class="shortcut-line"><span>Jump to Start / End</span><span><kbd>Home</kbd> / <kbd>End</kbd></span></div>
+              <div class="shortcut-line"><span>Close Overlay / Drawer</span><kbd>Esc</kbd></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="heatmap-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="heatmap-title">
+    <div id="heatmap-backdrop" class="manual-backdrop"></div>
+    <div class="heatmap-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">🗺</span>
+          <div>
+            <h2 id="heatmap-title" class="manual-heading">Player Piece Heatmap</h2>
+            <p id="heatmap-subtitle" class="manual-subtitle">Favorite destination squares (Rank 1 = player’s back rank)</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-heatmap" class="btn btn-primary">▶ Play vs Bot</button>
+      </header>
+
+      <div class="heatmap-body">
+        <div class="heatmap-board-col">
+          <div class="hm-opening-row">
+            <label for="hm-opening-select" class="hm-opening-label">Opening:</label>
+            <select id="hm-opening-select" class="hm-opening-select" aria-label="Filter heatmap by opening">
+              <option value="">All Openings (Combined)</option>
+            </select>
+          </div>
+          <div class="heatmap-filter-row" role="group" aria-label="Filter heatmap by piece">
+            <button type="button" class="hm-filter-btn active" data-hm-piece="all">All Pieces</button>
+            <button type="button" class="hm-filter-btn" data-hm-piece="n">♞ Knights</button>
+            <button type="button" class="hm-filter-btn" data-hm-piece="b">♝ Bishops</button>
+            <button type="button" class="hm-filter-btn" data-hm-piece="r">♜ Rooks</button>
+            <button type="button" class="hm-filter-btn" data-hm-piece="q">♛ Queens</button>
+          </div>
+          <div id="heatmap-grid" class="heatmap-grid" aria-label="8 by 8 piece destination heatmap"></div>
+        </div>
+
+        <div class="heatmap-stats-col">
+          <div id="heatmap-archetype-card" class="hm-stat-card">
+            <div class="hm-stat-title">Playstyle Archetype</div>
+            <div id="hm-archetype-value" class="hm-archetype-value">⚔ Tactical (74)</div>
+          </div>
+
+          <div class="hm-stat-card">
+            <div class="hm-stat-title">Top Favorite Squares</div>
+            <div id="hm-top-squares" class="hm-top-squares"></div>
+          </div>
+
+          <div class="hm-stat-card">
+            <div class="hm-stat-title">Extracted Trait Profile</div>
+            <div id="hm-trait-summary" class="hm-trait-summary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       BOT OPENING REPERTOIRE PREFERENCES MODAL
+       ====================================================================== -->
+  <div id="repertoire-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="repertoire-title">
+    <div id="repertoire-backdrop" class="manual-backdrop"></div>
+    <div class="repertoire-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">📖</span>
+          <div>
+            <h2 id="repertoire-title" class="manual-heading">Bot Opening Repertoire</h2>
+            <p id="repertoire-subtitle" class="manual-subtitle">Customize preferred openings &amp; boost how often the bot plays them</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-repertoire" class="btn">✕ Close</button>
+      </header>
+
+      <div class="repertoire-modal-body">
+        <div class="field-group">
+          <label class="field-label" for="mrep-white-primary">Bot as White — Main Opening (Move 1 &amp; Mainline)</label>
+          <select id="mrep-white-primary" class="opening-select"></select>
+        </div>
+
+        <div class="rep-sub-label">When Bot Plays White — Response Against Each Black Opening:</div>
+        <div class="rep-vs-grid">
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-e5">vs 1…e5</label>
+            <select id="mrep-w-vs-e5" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-sicilian">vs 1…c5 (Sicilian)</label>
+            <select id="mrep-w-vs-sicilian" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-french">vs 1…e6 (French)</label>
+            <select id="mrep-w-vs-french" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-carokann">vs 1…c6 (Caro-Kann)</label>
+            <select id="mrep-w-vs-carokann" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-scandi">vs 1…d5 (Scandinavian)</label>
+            <select id="mrep-w-vs-scandi" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-pirc">vs 1…d6 / g6 (Pirc/Modern)</label>
+            <select id="mrep-w-vs-pirc" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-d5">vs 1.d4 d5</label>
+            <select id="mrep-w-vs-d5" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-w-vs-nf6">vs 1.d4 Nf6</label>
+            <select id="mrep-w-vs-nf6" class="opening-select"></select>
+          </div>
+        </div>
+
+        <div class="creator-options-grid">
+          <div class="field-group">
+            <label class="field-label" for="mrep-black-e4">Bot as Black — vs 1.e4</label>
+            <select id="mrep-black-e4" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mrep-black-d4">Bot as Black — vs 1.d4 / c4 / Nf3</label>
+            <select id="mrep-black-d4" class="opening-select"></select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="mrep-boost-mode">Play Frequency Boost</label>
+          <select id="mrep-boost-mode" class="opening-select">
+            <option value="high">Strongly Prefer (6.5× Book Weight + MultiPV Boost)</option>
+            <option value="strict">Strict (Always Play Configured Line When Reached)</option>
+          </select>
+        </div>
+      </div>
+
+      <footer class="repertoire-footer">
+        <button type="button" id="btn-reset-repertoire" class="btn">↺ Reset to Auto</button>
+        <button type="button" id="btn-save-repertoire" class="btn btn-primary">💾 Save Repertoire</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       BOT CREATOR MODAL (Lichess / Chess.com / PGN / Manual)
+       ====================================================================== -->
+  <div id="bot-creator-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="bot-creator-title">
+    <div id="bot-creator-backdrop" class="manual-backdrop"></div>
+    <div class="manual-window settings-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">🧬</span>
+          <div>
+            <h2 id="bot-creator-title" class="manual-heading">Clone Friend / Create Bot</h2>
+            <p class="manual-subtitle">Import games from Lichess, Chess.com, PGN, or build manually</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-bot-creator" class="btn">← Back</button>
+      </header>
+      <div class="manual-content bot-modal-body">
+      <!-- Sub-Pane B: Full Bot Creator Form (Replaces move list while building) -->
+      <div id="custom-build-pane" class="fen-body">
+        <div id="creator-feedback" class="feedback-msg"></div>
+
+        <div class="field-group">
+          <span class="field-label">Data Source</span>
+          <div class="creator-source-tabs" role="radiogroup" aria-label="Bot data source">
+            <button type="button" class="source-pill active" data-bot-source="lichess" role="radio" aria-checked="true">Lichess</button>
+            <button type="button" class="source-pill" data-bot-source="chesscom" role="radio" aria-checked="false">Chess.com</button>
+            <button type="button" class="source-pill" data-bot-source="pgn" role="radio" aria-checked="false">PGN</button>
+            <button type="button" class="source-pill" data-bot-source="manual" role="radio" aria-checked="false">Manual</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Bot Move Engine <small>(Maia requires 1100–2100 Elo)</small></span>
+          <div class="creator-source-tabs" role="radiogroup" aria-label="Created bot move engine">
+            <button type="button" class="source-pill builder-engine-btn active" data-builder-engine="stockfish" role="radio" aria-checked="true">Stockfish Only</button>
+            <button type="button" id="btn-builder-maia-hybrid" class="source-pill builder-engine-btn" data-builder-engine="maia-stockfish" role="radio" aria-checked="false">🧠 Maia + Stockfish (Style)</button>
+          </div>
+          <div id="builder-maia-elo-note" class="sliders-impact-note hidden">Maia + Stockfish is only available for 1100–2100 Elo (using Stockfish Only).</div>
+        </div>
+
+        <div id="creator-sample-group" class="creator-options-grid">
+          <div class="field-group">
+            <label class="field-label" for="creator-time-format">Time Format</label>
+            <select id="creator-time-format" class="opening-select">
+              <option value="all" selected>All Formats</option>
+              <option value="bullet">⚡ Bullet (&lt;3m)</option>
+              <option value="blitz">🔥 Blitz (3–9m)</option>
+              <option value="rapid">⏱ Rapid (10–29m)</option>
+              <option value="classical">🏛 Classical (30m+)</option>
+              <option value="rapid,classical">⏱ Rapid &amp; Classical</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="creator-sample-size">Games to Analyze</label>
+            <select id="creator-sample-size" class="opening-select">
+              <option value="120" selected>120 games</option>
+              <option value="300">300 games</option>
+              <option value="1000">1,000 games</option>
+              <option value="all">All in time range</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="creator-date-group" class="creator-options-grid">
+          <div class="field-group">
+            <label class="field-label" for="creator-time-range">Time Range</label>
+            <select id="creator-time-range" class="opening-select">
+              <option value="all" selected>Any Time</option>
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+              <option value="90d">Last 3 Months</option>
+              <option value="365d">Last 1 Year</option>
+              <option value="custom">Custom Dates…</option>
+            </select>
+          </div>
+          <div id="creator-custom-dates" class="field-group custom-dates-full hidden">
+            <label class="field-label" for="creator-date-from">From / To (DD/MM/YYYY)</label>
+            <div class="date-range-inputs">
+              <input id="creator-date-from" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="code-input date-input" aria-label="Start date (DD/MM/YYYY)" />
+              <input id="creator-date-to" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="code-input date-input" aria-label="End date (DD/MM/YYYY)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Opening Repertoire Preferences (applies to Targeted Import & Bot Gameplay) -->
+        <details id="creator-repertoire-details" class="repertoire-details">
+          <summary class="repertoire-summary">
+            <span>📖 Preferred Openings &amp; Targeted Import</span>
+            <span id="creator-rep-badge" class="rep-summary-tag">Auto</span>
+          </summary>
+          <div class="repertoire-box">
+            <div class="field-group">
+              <label class="field-label" for="rep-white-primary">Bot as White — Main Opening</label>
+              <select id="rep-white-primary" class="opening-select"></select>
+            </div>
+
+            <div class="rep-sub-label">When White, vs Each Black Opening:</div>
+            <div class="rep-vs-grid">
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-e5">vs 1…e5</label>
+                <select id="rep-w-vs-e5" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-sicilian">vs 1…c5 (Sicilian)</label>
+                <select id="rep-w-vs-sicilian" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-french">vs 1…e6 (French)</label>
+                <select id="rep-w-vs-french" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-carokann">vs 1…c6 (Caro-Kann)</label>
+                <select id="rep-w-vs-carokann" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-scandi">vs 1…d5 (Scandi)</label>
+                <select id="rep-w-vs-scandi" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-pirc">vs 1…d6/g6 (Pirc)</label>
+                <select id="rep-w-vs-pirc" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-d5">vs 1.d4 d5</label>
+                <select id="rep-w-vs-d5" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-w-vs-nf6">vs 1.d4 Nf6</label>
+                <select id="rep-w-vs-nf6" class="opening-select"></select>
+              </div>
+            </div>
+
+            <div class="creator-options-grid">
+              <div class="field-group">
+                <label class="field-label" for="rep-black-e4">Bot as Black — vs 1.e4</label>
+                <select id="rep-black-e4" class="opening-select"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="rep-black-d4">Bot as Black — vs 1.d4 / c4 / Nf3</label>
+                <select id="rep-black-d4" class="opening-select"></select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="rep-boost-mode">Play Frequency Boost</label>
+              <select id="rep-boost-mode" class="opening-select">
+                <option value="high" selected>Strongly Prefer (6.5× Book Weight + MultiPV Boost)</option>
+                <option value="strict">Strict (Always Play Configured Line When Reached)</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <!-- Online Username Source (Lichess / Chess.com) -->
+        <div id="creator-online-fields" class="creator-fields">
+          <div class="field-group">
+            <label id="creator-user-label" class="field-label" for="creator-username">Lichess Username</label>
+            <input
+              id="creator-username"
+              type="text"
+              class="code-input"
+              placeholder="Enter friend's or player's username…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="creator-bot-nickname">Bot Display Name (Optional)</label>
+            <input
+              id="creator-bot-nickname"
+              type="text"
+              class="code-input"
+              placeholder="e.g. My Friend Alex"
+              autocomplete="off"
+            />
+          </div>
+          <button type="button" id="btn-clone-online" class="btn btn-primary">⚡ Fetch Games &amp; Build Bot</button>
+        </div>
+
+        <!-- PGN File / Folder / Paste Source -->
+        <div id="creator-pgn-fields" class="creator-fields hidden">
+          <div class="field-group">
+            <label class="field-label" for="creator-pgn-file">Upload .PGN File(s) or Folder</label>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <label class="btn" for="creator-pgn-file" style="cursor:pointer;">📄 Choose .pgn File(s)</label>
+              <input id="creator-pgn-file" type="file" accept=".pgn,.txt" multiple hidden />
+              <label class="btn" for="creator-pgn-folder" style="cursor:pointer;">📁 Choose Folder</label>
+              <input id="creator-pgn-folder" type="file" webkitdirectory directory multiple hidden />
+            </div>
+          </div>
+          <div class="creator-options-grid">
+            <div class="field-group">
+              <label class="field-label" for="creator-pgn-player">Target Player Name (Auto if blank)</label>
+              <input
+                id="creator-pgn-player"
+                type="text"
+                class="code-input"
+                placeholder="e.g. Carlsen, Magnus"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="creator-pgn-color">Colors to Analyze</label>
+              <select id="creator-pgn-color" class="opening-select">
+                <option value="both" selected>Both White &amp; Black</option>
+                <option value="w">White only</option>
+                <option value="b">Black only</option>
+              </select>
+            </div>
+          </div>
+          <div id="creator-pgn-player-pick-group" class="field-group hidden">
+            <label class="field-label" for="creator-pgn-player-pick">Detected Players in Loaded Games</label>
+            <select id="creator-pgn-player-pick" class="opening-select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="creator-pgn-text">Or Paste Multi-Game PGN</label>
+            <textarea
+              id="creator-pgn-text"
+              class="code-textarea"
+              spellcheck="false"
+              placeholder="Paste player's PGN games here…"
+            ></textarea>
+          </div>
+          <button type="button" id="btn-clone-pgn" class="btn btn-primary">⚡ Analyze PGN &amp; Build Bot</button>
+        </div>
+
+        <!-- Manual Style Bot Builder -->
+        <div id="creator-manual-fields" class="creator-fields hidden">
+          <div class="field-group">
+            <label class="field-label" for="manual-bot-name">Bot Name</label>
+            <input id="manual-bot-name" type="text" class="code-input" placeholder="e.g. Aggressive Rival" />
+          </div>
+          <div class="sliders-impact-note">Traits sequenced from high to low impact</div>
+          <div class="style-sliders-compact">
+            <label class="mini-slider-row">
+              <span>Rating <strong id="lbl-man-elo">1500</strong></span>
+              <input type="range" id="rng-man-elo" min="800" max="2600" step="25" value="1500" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Volatility <strong id="lbl-man-vol">45%</strong></span>
+              <input type="range" id="rng-man-vol" min="0" max="100" step="1" value="45" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Piece Trades <strong id="lbl-man-trade">45%</strong></span>
+              <input type="range" id="rng-man-trade" min="0" max="100" step="1" value="45" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Aggression <strong id="lbl-man-aggr">60%</strong></span>
+              <input type="range" id="rng-man-aggr" min="0" max="100" step="1" value="60" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Sharpness <strong id="lbl-man-sharp">55%</strong></span>
+              <input type="range" id="rng-man-sharp" min="0" max="100" step="1" value="55" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Bishop Pref <strong id="lbl-man-bishop">50%</strong></span>
+              <input type="range" id="rng-man-bishop" min="0" max="100" step="1" value="50" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Early Castle <strong id="lbl-man-castle">60%</strong></span>
+              <input type="range" id="rng-man-castle" min="0" max="100" step="1" value="60" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Sacrifice / Gambit <strong id="lbl-man-sac">50%</strong></span>
+              <input type="range" id="rng-man-sac" min="0" max="100" step="1" value="50" />
+            </label>
+            <label class="mini-slider-row">
+              <span>Endgame King <strong id="lbl-man-king">55%</strong></span>
+              <input type="range" id="rng-man-king" min="0" max="100" step="1" value="55" />
+            </label>
+          </div>
+          <button type="button" id="btn-create-manual" class="btn btn-primary">✨ Save Custom Bot</button>
+        </div>
+      </div>
+
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       BOT TRAIT TUNING MODAL (14 Style Sliders & Split Weights)
+       ====================================================================== -->
+  <div id="bot-tune-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-labelledby="bot-tune-title">
+    <div id="bot-tune-backdrop" class="manual-backdrop"></div>
+    <div class="manual-window settings-window">
+      <header class="manual-header">
+        <div class="manual-title-group">
+          <span class="brand-icon" aria-hidden="true">🎛</span>
+          <div>
+            <h2 id="bot-tune-title" class="manual-heading">Tune Bot Style Traits</h2>
+            <p class="manual-subtitle">Adjust the 14 behavioral sliders for the selected bot</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-bot-tune" class="btn">✓ Done</button>
+      </header>
+      <div class="manual-content bot-modal-body">
+            <div class="speed-choice-row bot-weight-mode-row">
+              <span class="speed-label">Weights</span>
+              <div class="speed-choice-group" role="radiogroup" aria-label="Style weight mode">
+                <button type="button" class="speed-btn weight-mode-btn active" data-wmode="overall" title="Use overall all-game style weights" role="radio" aria-checked="true">All-Game</button>
+                <button type="button" class="speed-btn weight-mode-btn" data-wmode="split" title="Switch weights automatically between Aggressive and Subtle openings" role="radio" aria-checked="false">Split (Agg / Subtle)</button>
+              </div>
+            </div>
+
+            <div id="bot-bucket-tabs" class="bot-bucket-tabs" role="tablist" aria-label="Edit opening style weights">
+              <button type="button" class="bucket-tab-btn active" data-bucket-tab="overall" role="tab" aria-selected="true">Overall</button>
+              <button type="button" class="bucket-tab-btn" data-bucket-tab="aggressive" role="tab" aria-selected="false">⚔ Aggressive</button>
+              <button type="button" class="bucket-tab-btn" data-bucket-tab="subtle" role="tab" aria-selected="false">🏛 Subtle</button>
+            </div>
+            <div id="bot-bucket-hint" class="sliders-impact-note">Editing Overall (all-game) weights &bull; Traits high to low impact</div>
+
+            <div class="style-sliders-compact style-sliders-scroll">
+              <label class="mini-slider-row" title="Overall strength and centipawn accuracy">
+                <span>Rating <strong id="lbl-tune-elo">1550</strong></span>
+                <input type="range" id="rng-tune-elo" min="800" max="2600" step="25" value="1550" />
+              </label>
+              <label class="mini-slider-row" title="Low = steady play; High = sharp moves mixed with occasional slips">
+                <span>Volatility <strong id="lbl-tune-vol">76%</strong></span>
+                <input type="range" id="rng-tune-vol" min="0" max="100" step="1" value="76" />
+              </label>
+              <label class="mini-slider-row" title="Phase-specific accuracy in queenless/late endgames">
+                <span>Endgame Skill <strong id="lbl-tune-egskill">55%</strong></span>
+                <input type="range" id="rng-tune-egskill" min="0" max="100" step="1" value="55" />
+              </label>
+              <label class="mini-slider-row" title="When losing, avoids trades and fights for counterplay; simplifies when winning">
+                <span>Fighting Spirit <strong id="lbl-tune-spirit">55%</strong></span>
+                <input type="range" id="rng-tune-spirit" min="0" max="100" step="1" value="55" />
+              </label>
+              <label class="mini-slider-row" title="Equal piece exchanges and early queen trades">
+                <span>Piece Trades <strong id="lbl-tune-trade">24%</strong></span>
+                <input type="range" id="rng-tune-trade" min="0" max="100" step="1" value="24" />
+              </label>
+              <label class="mini-slider-row" title="Checks, captures, and attacking moves in enemy half">
+                <span>Aggression <strong id="lbl-tune-aggr">86%</strong></span>
+                <input type="range" id="rng-tune-aggr" min="0" max="100" step="1" value="86" />
+              </label>
+              <label class="mini-slider-row" title="Wing pawn storms (a/b/g/h), early queen moves &amp; opposite castling">
+                <span>Sharpness <strong id="lbl-tune-sharp">84%</strong></span>
+                <input type="range" id="rng-tune-sharp" min="0" max="100" step="1" value="84" />
+              </label>
+              <label class="mini-slider-row" title="Avoids draws &amp; repetitions (feeds Stockfish UCI Contempt)">
+                <span>Contempt <strong id="lbl-tune-contempt">50%</strong></span>
+                <input type="range" id="rng-tune-contempt" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="mini-slider-row" title="<45% prefers Knights; >55% preserves Bishop pair">
+                <span>Bishop Pref <strong id="lbl-tune-bishop">68%</strong></span>
+                <input type="range" id="rng-tune-bishop" min="0" max="100" step="1" value="68" />
+              </label>
+              <label class="mini-slider-row" title="How urgently the bot castles early vs keeping king central">
+                <span>Early Castle <strong id="lbl-tune-castle">42%</strong></span>
+                <input type="range" id="rng-tune-castle" min="0" max="100" step="1" value="42" />
+              </label>
+              <label class="mini-slider-row" title="Bonuses sound tactical sacrifices &amp; gambits when &gt;50%">
+                <span>Sacrifice / Gambit <strong id="lbl-tune-sac">50%</strong></span>
+                <input type="range" id="rng-tune-sac" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="mini-slider-row" title="How actively the king marches to the center in queenless endgames">
+                <span>Endgame King <strong id="lbl-tune-king">52%</strong></span>
+                <input type="range" id="rng-tune-king" min="0" max="100" step="1" value="52" />
+              </label>
+              <label class="mini-slider-row" title="Avoids creating doubled or isolated pawns">
+                <span>Pawn Discipline <strong id="lbl-tune-pawn">55%</strong></span>
+                <input type="range" id="rng-tune-pawn" min="0" max="100" step="1" value="55" />
+              </label>
+              <label class="mini-slider-row" title="Quiet preventive moves like h3, a3, Kh1, Re1">
+                <span>Prophylaxis <strong id="lbl-tune-proph">50%</strong></span>
+                <input type="range" id="rng-tune-proph" min="0" max="100" step="1" value="50" />
+              </label>
+            </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS / iPad Portrait Bottom Tab Bar & More Sheet -->
+  <nav id="ios-tab-bar" class="ios-tab-bar" aria-label="Mobile navigation">
+    <button type="button" class="ios-tab-btn active" data-menu-action="mode-analyze">
+      <span class="ios-tab-icon" aria-hidden="true">📊</span>
+      <span class="ios-tab-label">Analyze</span>
+    </button>
+    <button type="button" class="ios-tab-btn" data-menu-action="mode-play">
+      <span class="ios-tab-icon" aria-hidden="true">🤖</span>
+      <span class="ios-tab-label">Play</span>
+    </button>
+    <button type="button" class="ios-tab-btn" data-menu-action="mode-puzzle">
+      <span class="ios-tab-icon" aria-hidden="true">🧩</span>
+      <span class="ios-tab-label">Puzzles</span>
+    </button>
+    <button type="button" class="ios-tab-btn" data-menu-action="mode-review">
+      <span class="ios-tab-icon" aria-hidden="true">🔍</span>
+      <span class="ios-tab-label">Review</span>
+    </button>
+    <button type="button" id="btn-ios-more" class="ios-tab-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ios-more-sheet">
+      <span class="ios-tab-icon" aria-hidden="true">•••</span>
+      <span class="ios-tab-label">More</span>
+    </button>
+  </nav>
+
+  <div id="ios-more-backdrop" class="ios-more-backdrop" aria-hidden="true"></div>
+  <section id="ios-more-sheet" class="ios-more-sheet" role="dialog" aria-modal="true" aria-label="More modes and options" aria-hidden="true" inert>
+    <div class="ios-sheet-grabber" aria-hidden="true"></div>
+    <div class="ios-more-header">
+      <span class="ios-more-title">More Modes</span>
+      <button type="button" id="btn-ios-more-close" class="ios-more-close" aria-label="Close">✕</button>
+    </div>
+    <div class="ios-more-grid">
+      <button type="button" class="ios-more-card" data-menu-action="mode-course">
+        <span class="ios-more-card-icon" aria-hidden="true">📚</span>
+        <span class="ios-more-card-title">Course Mode</span>
+        <span class="ios-more-card-sub">Books, PGN &amp; drills</span>
+      </button>
+      <button type="button" class="ios-more-card" data-menu-action="mode-study">
+        <span class="ios-more-card-icon" aria-hidden="true">📝</span>
+        <span class="ios-more-card-title">Study Mode</span>
+        <span class="ios-more-card-sub">Chapters &amp; arrows</span>
+      </button>
+      <button type="button" class="ios-more-card" data-menu-action="mode-insights">
+        <span class="ios-more-card-icon" aria-hidden="true">🔎</span>
+        <span class="ios-more-card-title">Player Insights</span>
+        <span class="ios-more-card-sub">Mistakes &amp; openings</span>
+      </button>
+      <button type="button" class="ios-more-card" data-menu-action="mode-guess-elo">
+        <span class="ios-more-card-icon" aria-hidden="true">🎯</span>
+        <span class="ios-more-card-title">Guess the Elo</span>
+        <span class="ios-more-card-sub">Predict ratings</span>
+      </button>
+      <button type="button" class="ios-more-card" data-menu-action="mode-blindfold">
+        <span class="ios-more-card-icon" aria-hidden="true">👁️</span>
+        <span class="ios-more-card-title">Blindfold</span>
+        <span class="ios-more-card-sub">5 training modes</span>
+      </button>
+    </div>
+    <div class="ios-more-prefs">
+      <button type="button" class="ios-more-pref-btn" data-menu-action="open-settings">
+        <span aria-hidden="true">⚙️</span>
+        <span>Settings &amp; Layout</span>
+      </button>
+      <button type="button" class="ios-more-pref-btn" data-menu-action="open-manual">
+        <span aria-hidden="true">📘</span>
+        <span>User Manual</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
+
+  <script defer src="js/storage-idb.js?v=1"></script>
+  <script defer src="js/i18n.js?v=3"></script>
+  <script defer src="js/pieces.js?v=3"></script>
+  <script defer src="js/sound.js?v=2"></script>
+  <script defer src="js/engine.js?v=2"></script>
+  <script defer src="js/opening-index.js?v=1"></script>
+  <script defer src="js/puzzle-manager.js?v=1"></script>
+  <script defer src="js/courses-data.js?v=2"></script>
+  <script defer src="js/course-manager.js?v=3"></script>
+  <script defer src="js/study-manager.js?v=2"></script>
+  <script defer src="js/stockfish-client.js?v=19"></script>
+  <script defer src="js/maia-client.js?v=4"></script>
+  <script defer src="js/bot-creator.js?v=26"></script>
+  <script defer src="js/player-insights.js?v=6"></script>
+  <script defer src="js/game-review.js?v=2"></script>
+  <script defer src="js/guess-elo.js?v=2"></script>
+  <script defer src="js/board.js?v=5"></script>
+  <script defer src="js/opening-explorer.js?v=2"></script>
+  <script defer src="js/blindfold-data.js?v=3"></script>
+  <script defer src="js/blindfold-mode.js?v=3"></script>
+  <script defer src="js/app.js?v=48"></script>
+  <script defer src="js/ios-ui.js?v=9"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      window.addEventListener('load', function () {
+        var host = location.hostname || '';
+        var isDevOrTunnel =
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '[::1]' ||
+          /\.devtunnels\.ms$/i.test(host) ||
+          /\.ngrok/i.test(host) ||
+          /^192\.168\./.test(host) ||
+          /^10\./.test(host);
+        if (isDevOrTunnel) {
+          // Unregister any old SW and clear poisoned caches on dev/tunnel hosts (fixes Safari + Dev Tunnels)
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (r) { r.unregister().catch(function () {}); });
+          }).catch(function () {});
+          if (window.caches && typeof window.caches.keys === 'function') {
+            window.caches.keys().then(function (keys) {
+              keys.forEach(function (k) { window.caches.delete(k).catch(function () {}); });
+            }).catch(function () {});
+          }
+          return;
+        }
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

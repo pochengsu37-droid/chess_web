@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chess Training Studio — Smoke &amp; Regression Tests</title>
+  <style>
+    body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    h1 { font-size: 1.25rem; margin-bottom: 12px; }
+    #summary { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; }
+    .ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .fail { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .item { padding: 4px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
+    .item.pass { color: #86efac; }
+    .item.err { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <h1>Chess Training Studio — Smoke &amp; Regression Tests</h1>
+  <div id="summary">Running tests…</div>
+  <div id="results"></div>
+
+  <script src="../js/storage-idb.js?v=1"></script>
+  <script src="../js/i18n.js?v=2"></script>
+  <script src="../js/pieces.js?v=2"></script>
+  <script src="../js/sound.js?v=2"></script>
+  <script src="../js/engine.js?v=2"></script>
+  <script src="../js/opening-index.js?v=1"></script>
+  <script src="../js/openings-data.js?v=2"></script>
+  <script src="../js/puzzle-manager.js?v=1"></script>
+  <script src="../js/puzzles-data.js?v=19"></script>
+  <script src="../js/courses-data.js?v=2"></script>
+  <script src="../js/course-manager.js?v=3"></script>
+  <script src="../js/study-manager.js?v=2"></script>
+  <script src="../js/stockfish-client.js?v=18"></script>
+  <script src="../js/maia-client.js?v=4"></script>
+  <script src="../js/bot-creator.js?v=26"></script>
+  <script src="../js/player-insights.js?v=6"></script>
+  <script src="../js/game-review.js?v=2"></script>
+  <script src="../js/guess-elo-data.js?v=2"></script>
+  <script src="../js/guess-elo.js?v=2"></script>
+  <script src="../js/blindfold-data.js?v=3"></script>
+
+  <script>
+    (async function () {
+      const results = [];
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+
+      function assert(name, cond, detail) {
+        results.push({ name, pass: !!cond, detail: detail || '' });
+        const div = document.createElement('div');
+        div.className = 'item ' + (cond ? 'pass' : 'err');
+        div.textContent = `${cond ? 'PASS' : 'FAIL'} — ${name}${!cond && detail ? ' (' + detail + ')' : ''}`;
+        resultsEl.appendChild(div);
+      }
+
+      async function runTest(name, fn) {
+        try {
+          await fn();
+        } catch (err) {
+          assert(name, false, err && err.message ? err.message : String(err));
+        }
+      }
+
+      // 1. ChessEngine tests
+      await runTest('ChessEngine', () => {
+        const eng = new ChessApp.ChessEngine();
+        // parseSAN & moveNumber
+        const ps = eng.parseSAN('e4');
+        assert('ChessEngine.parseSAN("e4") returns move object', ps && ps.toAlg === 'e4');
+        const mv1 = eng.makeMove('e4');
+        assert('ChessEngine.makeMove returns moveNumber === 1', mv1 && mv1.moveNumber === 1);
+        const mv2 = eng.makeMove('e5');
+        assert('ChessEngine.makeMove black reply has moveNumber === 1', mv2 && mv2.moveNumber === 1);
+
+        // En passant invalid FEN sanitization (wrong rank for white + friendly piece on ep square)
+        const epEng = new ChessApp.ChessEngine('rnbqkbnr/pppppppp/8/8/4P3/4P3/PPPP1PPP/RNBQKBNR w KQkq e3 0 1');
+        assert('ChessEngine sanitizes invalid epSquare on wrong rank', epEng.epSquare === -1);
+
+        // Malformed halfmove clock rejected
+        const badClk = epEng.loadFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - abc 1');
+        assert('ChessEngine rejects non-numeric halfmove clock', badClk && !badClk.ok);
+
+        // loadPGN with standalone ellipsis, lowercase promotion, and { inside ; comment
+        const pgnEng = new ChessApp.ChessEngine();
+        const lp1 = pgnEng.loadPGN('; comment with { brace\n1. e4 (1. d4) ... e5 2. Nf3 Nc6');
+        assert('ChessEngine.loadPGN handles ; with { and standalone ...', lp1 && lp1.ok && pgnEng.timeline.length === 5, lp1 && lp1.error);
+
+        const promoEng = new ChessApp.ChessEngine();
+        const lp2 = promoEng.loadPGN('[SetUp "1"]\n[FEN "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"]\n\n1. a8=q');
+        assert('ChessEngine.loadPGN handles lowercase promotion a8=q', lp2 && lp2.ok && promoEng.timeline[1].move.san.startsWith('a8=Q'), lp2 && lp2.error || (promoEng.timeline[1] && promoEng.timeline[1].move && promoEng.timeline[1].move.san));
+
+        // exportPGN from mid-game ply still emits final checkmate result
+        const mateEng = new ChessApp.ChessEngine();
+        mateEng.loadPGN('1. f3 e5 2. g4 Qh4#');
+        mateEng.goToMove(2);
+        const exported = mateEng.exportPGN();
+        assert('ChessEngine.exportPGN from mid-game ply outputs 0-1', exported.trim().endsWith('0-1'), exported);
+      });
+
+      // 2. StudyManager tests
+      await runTest('StudyManager', () => {
+        const sm = new ChessApp.StudyManager();
+        const st = sm.importPgnAsStudy('[Event "Test"]\n\n1. e4 e5 2. Nf3 (2. Nc3 Nf6) Nc6 3. Bb5 *', 'Smoke Study');
+        assert('StudyManager.importPgnAsStudy succeeds', st && st.chapters.length === 1);
+        const firstMove = st.chapters[0].root.children[0];
+        assert('StudyManager move has numeric moveNumber === 1', firstMove && firstMove.moveNumber === 1);
+        const outPgn = sm.exportChapterPgn(st.chapters[0], st.title);
+        assert('StudyManager.exportChapterPgn has no "undefined."', !outPgn.includes('undefined'), outPgn);
+        // Clean up test study
+        sm.deleteStudy(st.id);
+      });
+
+      // 3. GameReview tests
+      await runTest('GameReview', async () => {
+        const eng = new ChessApp.ChessEngine();
+        eng.loadPGN('1. f3 e5 2. g4 Qh4#');
+        const mockSf = {
+          state: 'IDLE',
+          analyzePositionAsync: async ({ fen }) => ({
+            bestMoveUci: fen === ChessApp.DEFAULT_FEN ? 'e2e4' : 'd8h4',
+            candidates: [{
+              multipv: 1,
+              whiteCp: fen === ChessApp.DEFAULT_FEN ? 20 : -400,
+              whiteMate: 0,
+              pvUci: fen === ChessApp.DEFAULT_FEN ? ['e2e4', 'e7e5'] : ['d8h4', 'e1e2'],
+              depth: 12
+            }],
+            error: null
+          })
+        };
+        const rev = await ChessApp.GameReview.analyzeGame({
+          timeline: eng.timeline,
+          whiteRating: 1500,
+          blackRating: 1500,
+          depthPreset: 'fast',
+          stockfish: mockSf
+        });
+        const mateRec = rev.moveReviews[rev.moveReviews.length - 1];
+        assert('GameReview scores checkmate as 0-1 (not ½-½)', mateRec.evalAfter.winner === 'b' && mateRec.evalText === '0-1', mateRec.evalText);
+        assert('GameReview classifies mating move as best', mateRec.classification === 'best', mateRec.classification);
+        assert('GameReview reads pvUci into bestLineSan', typeof rev.moveReviews[0].bestLineSan === 'string' && rev.moveReviews[0].bestLineSan.length > 0, rev.moveReviews[0].bestLineSan);
+      });
+
+      // 4. BotCreator tests
+      await runTest('BotCreator', async () => {
+        const mb = ChessApp.BotCreator.createManualBot({
+          name: 'ZeroTest',
+          elo: 1500,
+          aggression: 0,
+          tradeRate: 0,
+          endgameSkill: 0,
+          prophylaxis: 0,
+          pawnDiscipline: 0
+        });
+        assert('BotCreator.createManualBot does not throw ReferenceError', mb && mb.name === 'ZeroTest');
+        assert('BotCreator preserves explicit 0 traits', mb.aggression === 0 && mb.tradeRate === 0 && mb.endgameSkill === 0);
+        const norm = ChessApp.BotCreator.normalizeBotFields({ name: 'LegacyBot', elo: 1400 });
+        const hasNaN = ['aggression','tradeRate','sharpness','bishopAffinity','castleUrgency','volatility','endgameKing','endgameSkill','fightingSpirit','contempt','prophylaxis','pawnDiscipline','sacrificeRate']
+          .some((k) => Number.isNaN(norm[k]));
+        assert('BotCreator.normalizeBotFields produces 0 NaN values', !hasNaN);
+
+        const built = await ChessApp.BotCreator.buildBotFromPgn({
+          pgnText: '[Event "T"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Qxd4 Nxd4 5. Nxd4 Nf6 6. Nc3 Bb4 7. Bd3 O-O 8. O-O d5 9. exd5 Bxc3 10. bxc3 Qxd5 11. Re1 Bd7 12. Bf4 Bc6 13. Nxc6 Qxc6 14. Be5 Rfe8 15. Re3 Ng4 16. Rg3 Nxe5 17. Re1 Nxd3 18. Rxe8+ Rxe8 19. cxd3 Re1# 0-1',
+          targetPlayer: '',
+          source: 'pgn',
+          colorFilter: 'both'
+        });
+        assert('BotCreator.buildBotFromPgn works with colorFilter="both"', built && built.gamesAnalyzed >= 1);
+      });
+
+      // 5. CourseManager XSS sanitization
+      await runTest('CourseManager', () => {
+        const res = ChessApp.CourseManager.normalizeCourseJson({
+          title: 'XSS Test',
+          chapters: [{
+            id: 'ch1',
+            title: 'Ch 1',
+            nodes: {
+              root: { id: 'root', parentId: null, ply: 0, san: '', fen: ChessApp.DEFAULT_FEN, turn: 'w', moveNumber: 1, children: ['n1" onclick="alert(1)'] },
+              'n1" onclick="alert(1)': { id: 'n1" onclick="alert(1)', parentId: 'root', ply: 1, san: 'e4', fen: ChessApp.DEFAULT_FEN, turn: 'w', moveNumber: 1, children: [] }
+            }
+          }]
+        });
+        const nodeKeys = Object.keys(res.course.chapters[0].nodes);
+        const badKey = nodeKeys.some((k) => k.includes('"') || k.includes(' '));
+        assert('CourseManager.normalizeCourseJson sanitizes malicious node IDs', res.ok && !badKey, nodeKeys.join(','));
+      });
+
+      // 6. GuessElo tests
+      await runTest('GuessElo', () => {
+        assert('GuessElo.MAX_ELO === 2850', ChessApp.GuessElo.MAX_ELO === 2850);
+        assert('GuessElo.parseEloInput("") === null', ChessApp.GuessElo.parseEloInput('') === null);
+        assert('GuessElo.parseEloInput("1650") === 1650', ChessApp.GuessElo.parseEloInput('1650') === 1650);
+        const otb = (ChessApp.GUESS_ELO_GAMES || []).filter((g) => g.source === 'otb');
+        const uniqW = new Set(otb.map((g) => g.whiteElo)).size;
+        const onlineBad = otb.filter((g) => /titled tuesday|speedchess|speed chess|online|blitz|rapid|bullet|chess\.com|lichess|arena/i.test(g.event || '')).length;
+        assert('GuessElo bundled OTB pool has >=50 unique whiteElo values', uniqW >= 50, `uniq=${uniqW}`);
+        assert('GuessElo bundled OTB pool has 0 online/blitz/rapid events', onlineBad === 0, `bad=${onlineBad}`);
+      });
+
+      // 7. BlindfoldSpeech tests
+      await runTest('BlindfoldSpeech', () => {
+        const eng = new ChessApp.ChessEngine('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
+        const c1 = ChessApp.BlindfoldData.parseSpokenMove('castle kingside', eng);
+        assert('BlindfoldSpeech "castle kingside" -> O-O', c1 && c1.san === 'O-O', c1 && c1.san);
+        const c2 = ChessApp.BlindfoldData.parseSpokenMove('castle to e1', eng);
+        assert('BlindfoldSpeech "castle to e1" -> Rook move Re1 (not O-O)', !c2 || c2.san !== 'O-O', c2 && c2.san);
+        const eng2 = new ChessApp.ChessEngine();
+        const c3 = ChessApp.BlindfoldData.parseSpokenMove('e4', eng2);
+        assert('BlindfoldSpeech "e4" -> e4', c3 && c3.san === 'e4');
+      });
+
+      // 8. OpeningIndex transposition lookup
+      await runTest('OpeningIndex', () => {
+        const hit = ChessApp.OpeningIndex.lookupByFen('rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3');
+        assert('OpeningIndex.lookupByFen resolves QGD transposition', hit && hit.family && hit.family.length > 0, hit && hit.family);
+      });
+
+      // 9. AppStorage IndexedDB round-trip
+      await runTest('AppStorage', async () => {
+        await ChessApp.AppStorage.hydrate();
+        const k = '__smoke_test_key__';
+        await ChessApp.AppStorage.setJson(k, { ok: true, n: 42 });
+        const got = ChessApp.AppStorage.getJson(k, null);
+        assert('AppStorage IndexedDB setJson/getJson round-trip', got && got.ok === true && got.n === 42);
+        await ChessApp.AppStorage.removeItem(k);
+        assert('AppStorage removeItem clears key', ChessApp.AppStorage.getItem(k) === null);
+      });
+
+      // 10. StockfishClient offline fail-fast
+      await runTest('StockfishClient', async () => {
+        const sf = new ChessApp.StockfishClient({});
+        sf.destroy();
+        const res = await sf.analyzePositionAsync({ fen: ChessApp.DEFAULT_FEN, turn: 'w', depth: 6, movetime: 200, multipv: 1 });
+        assert('StockfishClient offline analyzePositionAsync fails fast with error', res && !!res.error && res.candidates.length === 0);
+      });
+
+      // 11. I18n English / Chinese switch tests
+      await runTest('I18n', () => {
+        const key = ChessApp.I18n.STORAGE_KEY;
+        const prev = localStorage.getItem(key);
+        try {
+          localStorage.removeItem(key);
+          assert('I18n default lang is en', ChessApp.I18n.getLang() === 'en');
+
+          const box = document.createElement('div');
+          const lbl = document.createElement('span');
+          lbl.textContent = 'Analysis Board';
+          const inp = document.createElement('input');
+          inp.placeholder = 'Filter studies…';
+          inp.title = 'Open menu (M)';
+          const san = document.createElement('span');
+          san.className = 'move-san';
+          san.textContent = 'Nf3';
+          box.appendChild(lbl);
+          box.appendChild(inp);
+          box.appendChild(san);
+          document.body.appendChild(box);
+
+          ChessApp.I18n.setLang('zh');
+          assert('I18n setLang("zh") updates lang and html[lang]', ChessApp.I18n.getLang() === 'zh' && document.documentElement.lang === 'zh-TW');
+          assert('I18n translates exact string', ChessApp.I18n.t('Analysis Board') === '分析棋盤' && ChessApp.I18n.t('White to move') === '輪到白方走棋');
+          assert('I18n translates icon-prefixed string', ChessApp.I18n.t('▶ Play vs Bot') === '▶ 人機對弈');
+          assert('I18n translates parameterized patterns', ChessApp.I18n.t('Move 5') === '第 5 回合' && ChessApp.I18n.t('SF 17 NNUE • Depth 18') === 'SF 17 NNUE • 深度 18');
+          assert('I18n leaves SAN moves untouched', ChessApp.I18n.t('Nf3') === 'Nf3' && ChessApp.I18n.t('O-O') === 'O-O' && san.textContent === 'Nf3');
+          assert('I18n updates DOM text and attributes in zh', lbl.textContent === '分析棋盤' && inp.placeholder === '篩選研究…' && inp.title === '打開選單 (M)');
+
+          ChessApp.I18n.setLang('en');
+          assert('I18n setLang("en") restores original English DOM', ChessApp.I18n.getLang() === 'en' && document.documentElement.lang === 'en' && lbl.textContent === 'Analysis Board' && inp.placeholder === 'Filter studies…' && inp.title === 'Open menu (M)');
+          box.remove();
+        } finally {
+          if (prev === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, prev);
+          ChessApp.I18n.setLang(prev === 'zh' ? 'zh' : 'en', { persist: false });
+        }
+      });
+
+      const passed = results.filter((r) => r.pass).length;
+      const failed = results.length - passed;
+      summaryEl.textContent = `${passed} / ${results.length} tests passed (${failed} failed)`;
+      summaryEl.className = failed === 0 ? 'ok' : 'fail';
+      document.title = `[${failed === 0 ? 'PASS' : 'FAIL'} ${passed}/${results.length}] Smoke Tests`;
+    })();
+  </script>
+</body>
+</html>

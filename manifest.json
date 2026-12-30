@@ -1,0 +1,18 @@
+{
+  "name": "Chess Training Studio",
+  "short_name": "Chess Studio",
+  "description": "Offline-capable chess analysis, Stockfish 17.1 NNUE, Maia 2, puzzles, studies, game review, player insights, Guess the Elo, and blindfold training.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1219",
+  "theme_color": "#0d1219",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

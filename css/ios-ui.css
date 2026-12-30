@@ -1,0 +1,1499 @@
+/* ==========================================================================
+   Chess Training Studio — Dedicated iPad & iPhone UI Stylesheet
+   Scoped strictly to html[data-device-ui="iphone"] & html[data-device-ui="ipad"]
+   so desktop (data-device-ui="desktop") stays 100% untouched.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Default (Desktop): Keep all iPad/iPhone chrome hidden
+   -------------------------------------------------------------------------- */
+.ipad-rail-backdrop,
+.ipad-sidebar-rail,
+.ios-tab-bar,
+.ios-more-backdrop,
+.ios-more-sheet,
+.ios-quick-dock,
+.ios-panel-grabber-row,
+.ios-panel-grabber,
+.ios-panel-settings-btn,
+.touch-draw-btn {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Shared Touch / Apple Polish (iPhone & iPad)
+   -------------------------------------------------------------------------- */
+html[data-device-ui="iphone"],
+html[data-device-ui="ipad"] {
+  --ios-surface-glass: rgba(15, 22, 33, 0.84);
+  --ios-surface-elevated: rgba(24, 33, 48, 0.92);
+  --ios-surface-border: rgba(255, 255, 255, 0.11);
+  --ios-accent: #38bdf8;
+  --ios-accent-bg: rgba(56, 189, 248, 0.16);
+  --ios-draw-active: #22c55e;
+  --ios-draw-active-bg: rgba(34, 197, 94, 0.18);
+  --ios-tab-bar-h: 62px;
+  --ipad-rail-w: 76px;
+  --ipad-header-h: 52px;
+
+  scrollbar-gutter: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-device-ui="iphone"] body,
+html[data-device-ui="ipad"] body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(circle at 18% 0%, #162235 0%, var(--bg-app) 46%);
+}
+
+html[data-device-ui="ipad"] body {
+  overflow-x: clip;
+}
+
+html[data-device-ui="iphone"] .chessboard-root,
+html[data-device-ui="ipad"] .chessboard-root,
+html[data-device-ui="iphone"] .ios-tab-btn,
+html[data-device-ui="ipad"] .ios-tab-btn,
+html[data-device-ui="ipad"] .ipad-rail-btn,
+html[data-device-ui="iphone"] .btn,
+html[data-device-ui="ipad"] .btn {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* Keep chessboard and eval bar sharing .board-row cleanly without overflow */
+html[data-device-ui="iphone"] .chessboard-root,
+html[data-device-ui="ipad"] .chessboard-root {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Prevent iOS Safari auto-zoom on inputs */
+html[data-device-ui="iphone"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-device-ui="iphone"] select,
+html[data-device-ui="iphone"] textarea,
+html[data-device-ui="ipad"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-device-ui="ipad"] select,
+html[data-device-ui="ipad"] textarea {
+  font-size: 16px;
+}
+
+/* Hide desktop keyboard-only hints and hamburger trigger */
+html[data-device-ui="iphone"] .board-hint-footer,
+html[data-device-ui="ipad"] .board-hint-footer,
+html[data-device-ui="iphone"] #btn-open-menu,
+html[data-device-ui="ipad"] #btn-open-menu {
+  display: none !important;
+}
+
+/* Larger touch-friendly promotion choices & finger-offset drag ghost */
+html[data-device-ui="iphone"] .promo-choice-btn,
+html[data-device-ui="ipad"] .promo-choice-btn {
+  min-height: 48px;
+}
+
+.board-drag-ghost-touch {
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.62));
+}
+
+.chessboard-root.touch-draw-active {
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.5),
+    0 0 0 2px rgba(34, 197, 94, 0.85);
+}
+
+/* Touch Draw button (shown only on iPhone/iPad in draw-supported modes) */
+html[data-device-ui="iphone"] .touch-draw-btn:not(.touch-draw-unavailable),
+html[data-device-ui="ipad"] .touch-draw-btn:not(.touch-draw-unavailable) {
+  display: inline-flex;
+}
+
+.touch-draw-btn.active {
+  background: var(--ios-draw-active-bg);
+  border-color: var(--ios-draw-active);
+  color: #86efac;
+}
+
+/* Single balanced horizontal row for board actions on iPhone/iPad */
+html[data-device-ui="iphone"] .action-bar-compact,
+html[data-device-ui="ipad"] .action-bar-compact,
+html[data-device-ui="iphone"] .action-bar-compact.play-mode-actions,
+html[data-device-ui="ipad"] .action-bar-compact.play-mode-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+html[data-device-ui="iphone"] .action-bar-compact .btn,
+html[data-device-ui="ipad"] .action-bar-compact .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.45rem 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+
+/* Touch-friendly shared controls */
+html[data-device-ui="iphone"] .btn,
+html[data-device-ui="ipad"] .btn,
+html[data-device-ui="iphone"] .tab-btn,
+html[data-device-ui="ipad"] .tab-btn,
+html[data-device-ui="iphone"] .level-btn,
+html[data-device-ui="ipad"] .level-btn,
+html[data-device-ui="iphone"] .maia-level-btn,
+html[data-device-ui="ipad"] .maia-level-btn,
+html[data-device-ui="iphone"] .side-btn,
+html[data-device-ui="ipad"] .side-btn,
+html[data-device-ui="iphone"] .puzzle-diff-btn,
+html[data-device-ui="ipad"] .puzzle-diff-btn,
+html[data-device-ui="iphone"] .puzzle-submode-btn,
+html[data-device-ui="ipad"] .puzzle-submode-btn {
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+html[data-device-ui="iphone"] .nav-bar .btn,
+html[data-device-ui="ipad"] .nav-bar .btn {
+  min-height: 42px;
+  font-size: 1rem;
+  border-radius: 10px;
+}
+
+html[data-device-ui="iphone"] .btn-xs,
+html[data-device-ui="ipad"] .btn-xs {
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+}
+
+/* Frosted sticky header */
+html[data-device-ui="iphone"] .app-header,
+html[data-device-ui="ipad"] .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--ios-surface-glass);
+  border-bottom: 1px solid var(--ios-surface-border);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  flex-wrap: nowrap;
+}
+
+/* ==========================================================================
+   iOS Bottom Tab Bar (iPhone & iPad Portrait)
+   ========================================================================== */
+html[data-device-ui="iphone"] .ios-tab-bar,
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: var(--ios-surface-glass);
+  border-top: 1px solid var(--ios-surface-border);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.34);
+}
+
+.ios-tab-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.ios-tab-btn:active {
+  transform: scale(0.94);
+}
+
+.ios-tab-btn.active {
+  color: var(--ios-accent);
+  background: var(--ios-accent-bg);
+}
+
+.ios-tab-icon {
+  font-size: 1.18rem;
+  line-height: 1.15;
+}
+
+.ios-tab-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* iPad Portrait floating dock styling for the bottom tab bar */
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-tab-bar {
+  left: 50%;
+  right: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  padding: 6px 10px;
+  border: 1px solid var(--ios-surface-border);
+  border-radius: 22px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-tab-btn {
+  flex-direction: row;
+  gap: 7px;
+  min-height: 46px;
+  padding: 6px 10px;
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-tab-label {
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   iOS Bottom "More" Action Sheet
+   ========================================================================== */
+.ios-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  background: rgba(5, 8, 14, 0.58);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+html[data-device-ui="iphone"] .ios-more-backdrop,
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-more-backdrop {
+  display: block;
+}
+
+.ios-more-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ios-more-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  max-height: 82vh;
+  max-height: 82dvh;
+  overflow-y: auto;
+  background: rgba(21, 29, 42, 0.96);
+  border-top: 1px solid var(--ios-surface-border);
+  border-radius: 22px 22px 0 0;
+  padding: 10px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  backdrop-filter: saturate(180%) blur(26px);
+  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  box-shadow: 0 -16px 46px rgba(0, 0, 0, 0.55);
+  transform: translateY(105%);
+  pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-device-ui="iphone"] .ios-more-sheet,
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-more-sheet {
+  display: block;
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-more-sheet {
+  left: 50%;
+  right: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--ios-surface-border);
+  border-radius: 24px;
+  transform: translate(-50%, 120%);
+}
+
+.ios-more-sheet.open {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .ios-more-sheet.open {
+  transform: translate(-50%, 0);
+}
+
+.ios-sheet-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.26);
+  margin: 0 auto 12px;
+}
+
+.ios-more-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.ios-more-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ios-more-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--ios-surface-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.ios-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ios-more-card {
+  appearance: none;
+  border: 1px solid var(--ios-surface-border);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.ios-more-card:active {
+  transform: scale(0.97);
+}
+
+.ios-more-card.active {
+  border-color: var(--ios-accent);
+  background: var(--ios-accent-bg);
+}
+
+.ios-more-card-icon {
+  font-size: 1.4rem;
+  margin-bottom: 2px;
+}
+
+.ios-more-card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.ios-more-card-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.ios-more-prefs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ios-more-pref-btn {
+  appearance: none;
+  border: 1px solid var(--ios-surface-border);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 12px 10px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ios-more-pref-btn:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   iPhone UI (Portrait Pinned-Board Shell & Landscape 2-Column Split)
+   ========================================================================== */
+html[data-device-ui="iphone"] .app-header {
+  flex-shrink: 0;
+  padding: max(0.35rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) 0.35rem max(0.85rem, env(safe-area-inset-left));
+  min-height: calc(44px + env(safe-area-inset-top));
+}
+
+html[data-device-ui="iphone"] .brand-title {
+  display: none;
+}
+
+html[data-device-ui="iphone"] .brand-tag {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+html[data-device-ui="iphone"] .header-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+/* iPhone Portrait: Board stays pinned at top; side-panel scrolls independently below */
+html[data-device-ui="iphone"][data-orientation="portrait"],
+html[data-device-ui="iphone"][data-orientation="portrait"] body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] body {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .app-header {
+  position: relative;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  padding: 0.2rem max(0.2rem, env(safe-area-inset-right)) calc(62px + env(safe-area-inset-bottom)) max(0.2rem, env(safe-area-inset-left));
+  gap: 0.35rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .board-stage {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .board-stage {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] #board-view-wrap {
+  width: 100%;
+  max-width: min(100%, calc(100vh - 266px));
+  max-width: min(100%, calc(100dvh - 266px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-quick-rows="1"] #board-view-wrap {
+  max-width: min(100%, calc(100vh - 304px));
+  max-width: min(100%, calc(100dvh - 304px));
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-quick-rows="2"] #board-view-wrap {
+  max-width: min(100%, calc(100vh - 346px));
+  max-width: min(100%, calc(100dvh - 346px));
+}
+
+html[data-device-ui="iphone"] .board-row {
+  gap: 0.2rem;
+}
+
+html[data-device-ui="iphone"] .eval-bar {
+  width: 18px;
+  border-radius: 5px;
+}
+
+html[data-device-ui="iphone"] .eval-score {
+  font-size: 0.52rem;
+  letter-spacing: -0.04em;
+  padding: 3px 0;
+}
+
+html[data-device-ui="iphone"] .player-bar {
+  height: 32px;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+}
+
+html[data-device-ui="iphone"] .player-name {
+  font-size: 0.78rem;
+}
+
+/* Scrollable bottom inspector sheet (no nested scroll traps) */
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px 18px 14px 14px;
+  border: 1px solid var(--ios-surface-border);
+  background: var(--ios-surface-elevated);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .side-panel {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  border-radius: 14px;
+  margin-bottom: 4px;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .side-panel > :not(.ios-panel-grabber-row):not(.ios-quick-dock) {
+  display: none !important;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .ios-panel-grabber-row {
+  border-bottom: 0;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .ios-panel-grabber {
+  min-height: 36px;
+  padding: 6px 12px 5px;
+}
+
+/* iPhone Portrait Quick Dock (1-line smart status + context-aware 36px rows) */
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .ios-quick-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 26, 39, 0.96);
+}
+
+.ios-quick-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  padding: 0 2px;
+}
+
+.ios-quick-status-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-quick-status-badge {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  white-space: nowrap;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-quick-status-badge:empty {
+  display: none;
+}
+
+.ios-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.ios-quick-row.hidden {
+  display: none !important;
+}
+
+.ios-quick-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.ios-quick-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ios-quick-btn:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.ios-quick-btn.primary {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+}
+
+.ios-quick-btn.active {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #86efac;
+}
+
+.ios-quick-btn.nav-btn {
+  font-size: 0.92rem;
+  padding: 0 4px;
+}
+
+.ios-quick-btn.hidden {
+  display: none !important;
+}
+
+.ios-quick-guess-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.ios-quick-guess-wrap.hidden {
+  display: none !important;
+}
+
+.ios-quick-side-btn {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.ios-quick-side-btn.selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+}
+
+.ios-quick-slider {
+  flex: 1 1 auto;
+  min-width: 72px;
+  height: 36px;
+  margin: 0;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.ios-quick-guess-submit {
+  flex: 0 0 auto;
+  padding: 0 10px;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="expanded"] .side-panel {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel > * {
+  flex-shrink: 0;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel .mode-section:not(#analyze-only-section),
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel .moves-body,
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel .fen-body,
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel .explorer-body {
+  flex: none;
+  overflow: visible;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .status-card {
+  padding: 0.45rem 0.75rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"] .side-panel .move-list-wrap {
+  flex: none;
+  min-height: 96px;
+  max-height: 180px;
+}
+
+/* Sticky expand/return-to-board grabber + compact Settings shortcut on iPhone Portrait */
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"] .ios-panel-grabber-row {
+  display: flex;
+  align-items: stretch;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  width: 100%;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(24, 33, 48, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"] .ios-panel-grabber {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 6px 12px 5px;
+  cursor: pointer;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"] .ios-panel-settings-btn {
+  display: none !important;
+}
+
+.ios-panel-grabber-bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ios-panel-grabber-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+/* Expanded panel state: hide board temporarily, accent grabber returns in 1 tap */
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="expanded"] .board-stage {
+  display: none;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="expanded"] .ios-panel-grabber-row {
+  background: rgba(15, 36, 56, 0.96);
+  border-bottom-color: rgba(56, 189, 248, 0.35);
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="expanded"] .ios-panel-grabber {
+  color: var(--ios-accent);
+  padding: 8px 12px;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="expanded"] .ios-panel-grabber-bar {
+  background: rgba(56, 189, 248, 0.55);
+}
+
+/* Mobile-only declutter when board is visible (secondary controls live in Settings or Expand Panel) */
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #board-actions-bar #btn-touch-draw,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #board-actions-bar #btn-clear-arrows,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #board-actions-bar #btn-review-this-game,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .engine-mini-toggles,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .status-detail,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #play-only-section .opening-picker,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #btn-play-from-here,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #btn-maia-from-here,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .maia-storage-row,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #custom-play-pane .speed-choice-row,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] .bot-profile-badges .trait-help-btn,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #btn-delete-bot,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-board-hidden="0"][data-ios-panel="normal"] #puzzle-endless-filters {
+  display: none !important;
+}
+
+.settings-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Non-board modes on iPhone Portrait (Player Insights & Study Hub ONLY; Blindfold Console stays on top) */
+html[data-device-ui="iphone"][data-orientation="portrait"][data-app-mode="insights"] .workspace,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-study-hub="1"] .workspace {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  gap: 0.75rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-app-mode="insights"] .side-panel,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-study-hub="1"] .side-panel {
+  order: -1;
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+html[data-device-ui="iphone"][data-orientation="portrait"][data-app-mode="insights"] .board-stage,
+html[data-device-ui="iphone"][data-orientation="portrait"][data-study-hub="1"] .board-stage {
+  flex-shrink: 0;
+  align-items: stretch;
+}
+
+html[data-device-ui="iphone"] .bot-level-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+html[data-device-ui="iphone"] .puzzle-action-row-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.42rem;
+}
+
+html[data-device-ui="iphone"] .insights-grid-2 {
+  grid-template-columns: 1fr;
+}
+
+/* Prevent narrow-phone truncation in Guess the Elo, Course, Study & Review rows */
+html[data-device-ui="iphone"] .guess-filter-row {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+html[data-device-ui="iphone"] .guess-filter-select {
+  flex: 1 1 44%;
+  min-width: 120px;
+  max-width: 100%;
+}
+
+html[data-device-ui="iphone"] .review-perspective-row {
+  flex-wrap: wrap;
+}
+
+html[data-device-ui="iphone"] .course-top-row select,
+html[data-device-ui="iphone"] .study-header-row select,
+html[data-device-ui="iphone"] .review-perspective-row select,
+html[data-device-ui="iphone"] .review-online-row select,
+html[data-device-ui="iphone"] .review-online-row .code-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* iPhone Landscape: Compact 2-Column Split (Board pinned left, panel scrolls right) */
+html[data-device-ui="iphone"][data-orientation="landscape"],
+html[data-device-ui="iphone"][data-orientation="landscape"] body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] body {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .app-header {
+  position: relative;
+  min-height: calc(38px + env(safe-area-inset-top));
+  padding: max(0.25rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.25rem max(0.75rem, env(safe-area-inset-left));
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .header-icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .workspace {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(260px, 1fr);
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.35rem max(0.65rem, env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom)) max(0.65rem, env(safe-area-inset-left));
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"][data-board-hidden="1"] .workspace {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .board-stage {
+  width: min(calc(100vh - 114px), 44vw);
+  width: min(calc(100dvh - 114px), 44vw);
+  max-width: min(calc(100vh - 114px), 44vw);
+  max-width: min(calc(100dvh - 114px), 44vw);
+  gap: 0.25rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .player-bar {
+  padding: 0.2rem 0.45rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .player-name {
+  font-size: 0.78rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"][data-board-hidden="1"] .board-stage {
+  width: auto;
+  flex: 1 1 auto;
+  max-width: none;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .side-panel {
+  min-height: 0;
+  height: auto;
+  max-width: none;
+  max-height: calc(100vh - 98px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 98px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  border: 1px solid var(--ios-surface-border);
+  background: var(--ios-surface-elevated);
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .side-panel > *,
+html[data-device-ui="iphone"][data-orientation="landscape"] .moves-body > * {
+  flex-shrink: 0;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .side-panel .move-list-wrap {
+  flex: none;
+  min-height: 120px;
+  max-height: 180px;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .ios-tab-bar {
+  padding-top: 3px;
+  padding-bottom: max(3px, env(safe-area-inset-bottom));
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .ios-tab-btn {
+  flex-direction: row;
+  gap: 6px;
+  min-height: 38px;
+}
+
+/* iPhone Bottom-Sheet Modals */
+html[data-device-ui="iphone"] .manual-modal {
+  align-items: flex-end;
+  padding: 0;
+}
+
+html[data-device-ui="iphone"] .manual-window,
+html[data-device-ui="iphone"] .settings-window {
+  width: 100%;
+  max-width: 100%;
+  height: 88vh;
+  height: 88dvh;
+  max-height: 90vh;
+  max-height: 90dvh;
+  border-radius: 22px 22px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html[data-device-ui="iphone"] .heatmap-window,
+html[data-device-ui="iphone"] .repertoire-window {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90vh;
+  max-height: 90dvh;
+  border-radius: 22px 22px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html[data-device-ui="iphone"] .manual-header {
+  padding: 0.8rem 1rem;
+  gap: 0.65rem;
+}
+
+html[data-device-ui="iphone"] .manual-subtitle {
+  display: none;
+}
+
+html[data-device-ui="iphone"] .manual-header .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+html[data-device-ui="iphone"] .manual-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+html[data-device-ui="iphone"] .manual-nav {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-right: 0;
+  border-bottom: 1px solid var(--ios-surface-border);
+  padding: 0.5rem 0.75rem;
+  gap: 0.4rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-ui="iphone"] .manual-nav::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-device-ui="iphone"] .manual-nav-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+}
+
+html[data-device-ui="iphone"] .manual-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-ui="iphone"] .settings-form-grid,
+html[data-device-ui="iphone"] .creator-options-grid,
+html[data-device-ui="iphone"] .rep-vs-grid,
+html[data-device-ui="iphone"] .heatmap-body {
+  grid-template-columns: 1fr;
+}
+
+/* ==========================================================================
+   iPad Studio UI
+   ========================================================================== */
+html[data-device-ui="ipad"] .brand-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+/* iPad Centered Floating Modals */
+html[data-device-ui="ipad"] .manual-window,
+html[data-device-ui="ipad"] .settings-window,
+html[data-device-ui="ipad"] .heatmap-window,
+html[data-device-ui="ipad"] .repertoire-window {
+  max-width: min(820px, calc(100vw - 40px));
+  max-height: 86vh;
+  max-height: 86dvh;
+  border-radius: 22px;
+  border: 1px solid var(--ios-surface-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+}
+
+/* --------------------------------------------------------------------------
+   iPad LANDSCAPE: 3-Column Split View Studio (Rail | Board | Inspector)
+   Expanded rail opens as a frosted overlay drawer so the board never shrinks.
+   -------------------------------------------------------------------------- */
+html[data-device-ui="ipad"][data-orientation="landscape"] body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .brand-icon {
+  display: none;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .ipad-rail-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 910;
+  background: rgba(5, 8, 14, 0.48);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .ipad-rail-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .ipad-sidebar-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 60;
+  width: calc(var(--ipad-rail-w) + env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: rgba(14, 20, 30, 0.92);
+  border-right: 1px solid var(--ios-surface-border);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  overflow: hidden;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .ipad-sidebar-rail.expanded {
+  width: calc(224px + env(safe-area-inset-left));
+  z-index: 920;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.55);
+}
+
+.ipad-rail-top {
+  margin-bottom: 10px;
+}
+
+.ipad-rail-toggle {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--ios-surface-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.ipad-rail-brand-icon {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.ipad-rail-brand-text {
+  font-weight: 700;
+  font-size: 0.92rem;
+  flex: 1;
+  text-align: left;
+}
+
+.ipad-rail-chevron {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.ipad-sidebar-rail:not(.expanded) .ipad-rail-brand-text,
+.ipad-sidebar-rail:not(.expanded) .ipad-rail-chevron {
+  display: none;
+}
+
+.ipad-sidebar-rail.expanded .ipad-rail-chevron {
+  transform: rotate(180deg);
+}
+
+.ipad-rail-items,
+.ipad-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ipad-rail-items {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 0;
+}
+
+.ipad-rail-bottom {
+  padding-top: 8px;
+  border-top: 1px solid var(--ios-surface-border);
+}
+
+.ipad-rail-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 13px;
+  min-height: 44px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ipad-rail-btn:active {
+  transform: scale(0.95);
+}
+
+.ipad-rail-btn.active {
+  color: var(--ios-accent);
+  background: var(--ios-accent-bg);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.ipad-rail-icon {
+  font-size: 1.2rem;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.ipad-rail-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ipad-sidebar-rail.expanded .ipad-rail-btn {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 8px 12px;
+}
+
+.ipad-sidebar-rail.expanded .ipad-rail-label {
+  font-size: 0.88rem;
+}
+
+/* Offset header & workspace beside fixed 76px iPad left rail */
+html[data-device-ui="ipad"][data-orientation="landscape"] .app-header {
+  flex-shrink: 0;
+  margin-left: calc(var(--ipad-rail-w) + env(safe-area-inset-left));
+  padding: max(0.5rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right)) 0.5rem 1.1rem;
+  min-height: var(--ipad-header-h);
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .workspace {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  margin-left: calc(var(--ipad-rail-w) + env(safe-area-inset-left));
+  max-width: none;
+  overflow: hidden;
+  padding: 0.85rem max(1rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom)) 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 410px);
+  align-items: stretch;
+  gap: 1rem;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .board-stage {
+  height: 100%;
+  max-width: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Maximize chessboard inside available center column without clipping */
+html[data-device-ui="ipad"][data-orientation="landscape"] #board-view-wrap {
+  width: 100%;
+  margin: auto 0;
+  max-width: min(
+    calc(100vh - var(--ipad-header-h) - 122px),
+    100%
+  );
+  max-width: min(
+    calc(100dvh - var(--ipad-header-h) - 122px),
+    100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+/* Full-stage views (Insights & Study Hub) scroll smoothly in left Split View pane */
+html[data-device-ui="ipad"][data-orientation="landscape"] #insights-stage-wrap:not(.hidden),
+html[data-device-ui="ipad"][data-orientation="landscape"] #study-hub-wrap:not(.hidden) {
+  align-self: stretch;
+  height: 100%;
+  max-width: none;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-ui="ipad"][data-orientation="landscape"] .side-panel {
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  border-radius: 20px;
+  background: var(--ios-surface-elevated);
+  border: 1px solid var(--ios-surface-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   iPad PORTRAIT: Large Centered Board + Spacious Inspector + Floating Dock
+   -------------------------------------------------------------------------- */
+html[data-device-ui="ipad"][data-orientation="portrait"] .app-header {
+  padding: max(0.6rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0.6rem max(1.25rem, env(safe-area-inset-left));
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0.9rem max(1rem, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  gap: 1rem;
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .board-stage {
+  max-width: min(calc(100vw - 32px), 660px);
+  width: 100%;
+  justify-self: center;
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .side-panel {
+  max-width: 680px;
+  width: 100%;
+  justify-self: center;
+  height: auto;
+  min-height: 320px;
+  border-radius: 20px;
+  background: var(--ios-surface-elevated);
+  border: 1px solid var(--ios-surface-border);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+}
+
+html[data-device-ui="ipad"][data-orientation="portrait"] .move-list-wrap {
+  max-height: 280px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Blindfold Practice Responsive Tweaks (iPad / iPhone) */
+html[data-device-ui="iphone"] .bf-console-stage {
+  min-height: 290px;
+  padding: 0.65rem;
+}
+
+html[data-device-ui="iphone"] .bf-console-card {
+  padding: 1.25rem 1rem;
+  gap: 0.75rem;
+}
+
+html[data-device-ui="iphone"] .bf-vision-ans-btn {
+  min-width: 110px;
+  padding: 0.7rem 0.85rem;
+}
+
+html[data-device-ui="iphone"] .bf-quiz-opts {
+  grid-template-columns: 1fr;
+}
+
+html[data-device-ui="iphone"] .bf-subtab-btn {
+  font-size: 0.68rem;
+  padding: 0.5rem 0.12rem;
+}
+
+html[data-device-ui="ipad"] .bf-console-stage {
+  max-width: min(620px, 100%);
+  min-height: 420px;
+}
+
+html[data-device-ui="ipad"] .bf-palette-btn {
+  height: 44px;
+}
+
+/* Compact Language Switcher for iPhone Header */
+html[data-device-ui="iphone"] .lang-switch {
+  padding: 1px;
+  gap: 1px;
+}
+
+html[data-device-ui="iphone"] .lang-switch-btn {
+  font-size: 0.68rem;
+  padding: 0.24rem 0.42rem;
+}
+
+html[data-device-ui="iphone"][data-orientation="landscape"] .lang-switch-btn {
+  font-size: 0.64rem;
+  padding: 0.2rem 0.36rem;
+}

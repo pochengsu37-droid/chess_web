@@ -1,0 +1,30 @@
+# Local chess databases & SQLite journals (exceed GitHub 100 MB file limit)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.sqlite
+*.sqlite3
+
+# Large local puzzle archives & imported books
+*.csv.zst
+*.zst
+*.epub
+*.pdf
+capablanca_full.json
+pg5614.json
+Chess_Fundamentals/
+
+# Production build output (built automatically by GitHub Actions / build_dist.py)
+dist/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -65,10 +65,14 @@ html[data-device-ui="ipad"] .btn {
 }
 
 /* Keep chessboard and eval bar sharing .board-row cleanly without overflow */
+html[data-device-ui="iphone"] #chessboard,
+html[data-device-ui="ipad"] #chessboard,
 html[data-device-ui="iphone"] .chessboard-root,
 html[data-device-ui="ipad"] .chessboard-root {
   flex: 1 1 0;
   min-width: 0;
+  height: auto;
+  align-self: flex-start;
 }
 
 /* Prevent iOS Safari auto-zoom on inputs */

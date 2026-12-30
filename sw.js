@@ -10,8 +10,8 @@ const CACHE_NAME = 'chess-studio-v6';
 const SHELL_URLS = [
   './',
   './index.html',
-  './css/styles.css?v=35',
-  './css/ios-ui.css?v=12',
+  './css/styles.css?v=36',
+  './css/ios-ui.css?v=13',
   './js/i18n.js?v=3',
   './manifest.json',
   './icons/icon.svg'
@@ -65,18 +65,29 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/' ||
     url.pathname.toLowerCase().endsWith('.html');
 
-  // 1. HTML / navigation: Network-First so deploys and tunnel restarts never mix stale HTML with new JS
+  // 1. HTML / navigation: Network-First with fast 350ms cache fallback on repeat visits
   if (isNavigate) {
     event.respondWith(
-      fetch(req)
-        .then((resp) => {
+      (async () => {
+        const cached = (await caches.match(req)) || (await caches.match('./index.html'));
+        const netPromise = fetch(req).then((resp) => {
           if (isCacheableResponse(req, resp)) {
             const copy = resp.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return resp;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+        });
+
+        if (cached) {
+          event.waitUntil(netPromise.catch(() => {}));
+          return Promise.race([
+            netPromise.catch(() => cached),
+            new Promise((resolve) => setTimeout(() => resolve(cached), 350))
+          ]);
+        }
+
+        return netPromise;
+      })()
     );
     return;
   }

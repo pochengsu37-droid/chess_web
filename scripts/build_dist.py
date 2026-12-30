@@ -22,6 +22,13 @@ LAZY_DATA_FILES = [
 ]
 
 
+def minify_css(css_text: str) -> str:
+    """Safely strip comments, leading/trailing whitespace, and blank lines without altering calc() spacing."""
+    no_comments = re.sub(r"/\*.*?\*/", "", css_text, flags=re.S)
+    lines = [line.strip() for line in no_comments.splitlines()]
+    return "\n".join(line for line in lines if line)
+
+
 def main():
     html_src = (ROOT / "index.html").read_text(encoding="utf-8")
 
@@ -46,7 +53,7 @@ def main():
 
     # 3. Concatenate CSS & JS bundles
     css_bundle = "\n\n".join(
-        f"/* === {rel} === */\n" + (ROOT / rel).read_text(encoding="utf-8")
+        minify_css((ROOT / rel).read_text(encoding="utf-8"))
         for rel in css_files
     )
     js_bundle = ";\n".join(
@@ -76,7 +83,7 @@ def main():
     # 5. Rewrite dist/index.html to load single CSS bundle & single JS bundle
     html_out = re.sub(
         r'<link[^>]*rel="stylesheet"[^>]*href="css/styles\.css[^"]*"\s*/?>\s*<link[^>]*rel="stylesheet"[^>]*href="css/ios-ui\.css[^"]*"\s*/?>',
-        f'<link rel="stylesheet" href="css/app.bundle.css?v={build_hash}" />',
+        f'<link rel="stylesheet" href="css/app.bundle.css?v={build_hash}" />\n  <link rel="preload" as="script" href="js/app.bundle.js?v={build_hash}" fetchpriority="high" />',
         html_src,
     )
     script_block_re = r'(?:<script[^>]*defer[^>]*src="[^"]+"[^>]*></script>\s*)+'

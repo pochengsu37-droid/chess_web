@@ -9492,5 +9492,16 @@ const setStudyTime = document.getElementById('set-study-time');
     }
 
     syncAllUI();
+
+    const idlePrefetch = () => {
+      if (ChessApp.ensurePuzzlesData && !Array.isArray(ChessApp.PUZZLES_CATALOG)) {
+        ChessApp.ensurePuzzlesData().catch(() => {});
+      }
+    };
+    if (typeof global.requestIdleCallback === 'function') {
+      global.requestIdleCallback(idlePrefetch, { timeout: 2500 });
+    } else {
+      setTimeout(idlePrefetch, 1500);
+    }
   });
 })(window);
